@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Potok</title>
+    <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/app.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>🌊</text></svg>">
 </head>
-<body>
-<header class="topbar">
+<body class="shell">
+<aside class="rail">
     <a class="brand" href="#/">пот<span>о́</span>к</a>
-    <nav>
+    <nav class="rail-nav">
         <a href="#/" data-nav="workflows"><span data-i18n="nav.workflows">Workflows</span></a>
         <a href="#/dlq" data-nav="dlq"><span data-i18n="nav.dlq">DLQ</span> <span id="dlq-badge" class="badge-count" hidden></span></a>
         <a href="#/recipients" data-nav="recipients"><span data-i18n="nav.recipients">Recipients</span> <span id="recipients-badge" class="badge-count" hidden></span></a>
@@ -18,17 +19,19 @@
         <a href="#/settings" data-nav="settings"><span data-i18n="nav.settings">Settings</span></a>
         <a href="#/help" data-nav="help"><span data-i18n="nav.help">Help</span></a>
     </nav>
-    <div class="topbar-right">
+    <div class="rail-foot">
         <span id="edition-badge" class="edition-badge" data-i18n="edition.classicBadge" hidden>classic</span>
         <a id="edition-switch" class="edition-switch" hidden></a>
-        <div class="lang-switch" role="group" data-i18n-title="lang.title" title="Interface language">
-            <button type="button" data-lang="en">EN</button>
-            <button type="button" data-lang="uk">UA</button>
+        <div class="rail-row">
+            <div class="lang-switch" role="group" data-i18n-title="lang.title" title="Interface language">
+                <button type="button" data-lang="en">EN</button>
+                <button type="button" data-lang="uk">UA</button>
+            </div>
+            <span id="auth-indicator" class="muted" hidden>🔑</span>
+            <span id="refresh-dot" class="refresh-dot" data-i18n-title="topbar.autoRefresh" title="auto-refresh"></span>
         </div>
-        <span id="auth-indicator" class="muted" hidden>🔑</span>
-        <span id="refresh-dot" class="refresh-dot" data-i18n-title="topbar.autoRefresh" title="auto-refresh"></span>
     </div>
-</header>
+</aside>
 
 <main id="view"></main>
 

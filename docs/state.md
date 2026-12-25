@@ -1,11 +1,15 @@
 # State
 
-Updated: 2026-10-13, commit — see `git log -1`.
+Updated: 2026-12-25, commit — see `git log -1`.
 
 ## In progress
 
-- Nothing. (The shared development standard landed in #2; `test-integration`
-  remains an honest stub, see below.)
+- **Two versions side by side.** The current release is frozen as *classic*
+  (branch `classic`, Spring Boot 3.5, Postgres 16, its own data) and keeps
+  running on the server on demand; `main` moves on to Spring Boot 4.2,
+  Java 25 and Postgres 18. Both dashboards link to each other. The cron
+  workflows move to the new version once its data is restored from the
+  classic database.
 
 ## Blocked
 
@@ -38,9 +42,28 @@ Updated: 2026-10-13, commit — see `git log -1`.
   summaries) and the text of notifications. The choice is remembered per
   browser (`localStorage`); switching repaints the open view except the YAML
   editor and the template form, which would lose unsaved input.
+- **Jackson 3, natively.** No `spring-boot-jackson2` shim and no
+  `use-jackson2-defaults`. Rows in the database were written by Jackson 2;
+  `StoredDefinitionCompatibilityTest` pins down that they read back the same.
+  Jackson 3 parse errors are unchecked (`JacksonException`), so a
+  `catch (IOException)` around `readValue` no longer catches them.
+- **Postgres 18 lives in a new volume.** `potok-pg18data`, mounted at
+  `/var/lib/postgresql` as the 18 image expects. The old `potok-pgdata`
+  holds a 16 cluster and belongs to classic. Data moves by
+  `pg_dump -Fc` from classic and `pg_restore --no-owner` into the new
+  database; the schema is the same, Flyway finds nothing to do.
+- **Java 25 comes from the toolchain.** `settings.gradle.kts` applies the
+  foojay resolver, so a runner without JDK 25 downloads it on first build.
 
 ## Traps
 
+- **Merging the Spring Boot 4 work into `main` before classic is set up
+  loses the data in the dashboard.** The merge deploys a stack with an empty
+  Postgres 18 volume. Classic has to be running from its own branch and the
+  dump restored first.
+- **`TestRestTemplate` and `RestTemplate` are deprecated for removal** in
+  Spring Framework 7.1 / Boot 4.2. The integration tests still use them;
+  moving to `RestTestClient` is its own task.
 - **Everything merged to `main` becomes public.** The mirror to the public
   GitHub repository runs on a nightly timer in server-infra, so the delay is
   hours, not minutes — but it is a delay, not a filter. Schedule and

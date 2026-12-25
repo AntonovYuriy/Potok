@@ -1,6 +1,6 @@
 package io.potok.action;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.potok.recipient.Recipient;
 import io.potok.recipient.RecipientService;
 import io.potok.subscription.SubscriptionService;

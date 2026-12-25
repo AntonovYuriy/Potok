@@ -49,7 +49,7 @@ smoke:
 # directory, so `down` reaches whatever else happens to share that name — and
 # on a developer machine the directory name is not a promise. With -p, `down`
 # can only touch containers, networks and volumes this target created, which is
-# also what makes `-v` safe: the single named volume (potok-pgdata) belongs to
+# also what makes `-v` safe: the single named volume (potok-pg18data) belongs to
 # the verify project and to nothing else.
 #
 # ⚠️ STOPPING IS PROVED, NOT ASSUMED (STANDARD.md §4). Teardown used to sit on

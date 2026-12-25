@@ -1,7 +1,7 @@
 package io.potok.action;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -150,13 +150,13 @@ public class WarsawWasteActionHandler implements ActionHandler {
         for (JsonNode block : blocks) {
             // Z = residential ("zamieszkana") schedule, same field the official widget reads
             for (JsonNode item : block.path("harmonogramyZ")) {
-                String date = item.path("data").asText("");
+                String date = item.path("data").asString("");
                 if (date.isEmpty() || UNSCHEDULED.equals(date)) {
                     continue;
                 }
-                String code = item.path("frakcja").path("id_frakcja").asText("");
+                String code = item.path("frakcja").path("id_frakcja").asString("");
                 String label = FRACTION_LABELS.getOrDefault(code,
-                        item.path("frakcja").path("nazwa").asText(code));
+                        item.path("frakcja").path("nazwa").asString(code));
                 upcoming.add(Map.of("date", date, "code", code, "fraction", label));
                 if (date.equals(target.toString())) {
                     collected.add(label);

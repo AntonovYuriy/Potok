@@ -39,7 +39,7 @@ YAML-воркфлоу з дій (Telegram, HTTP, email, …) через Postgres
 
 ## Стек
 
-Java 21 · Spring Boot 3.5 · Gradle (Kotlin DSL) · PostgreSQL 16 (черга задач,
+Java 25 · Spring Boot 4.2 · Gradle (Kotlin DSL) · PostgreSQL 18 (черга задач,
 `FOR UPDATE SKIP LOCKED`) · Flyway (`src/main/resources/db/migration`) ·
 JUnit 5 + Testcontainers · дашборд на vanilla ES modules (без build-кроку).
 

@@ -165,13 +165,13 @@ class RestartSurvivalIntegrationTest {
 
     @SuppressWarnings("unchecked")
     private static String id(String json) throws Exception {
-        return String.valueOf(new com.fasterxml.jackson.databind.ObjectMapper()
+        return String.valueOf(new tools.jackson.databind.ObjectMapper()
                 .readValue(json, Map.class).get("id"));
     }
 
     @SuppressWarnings("unchecked")
     private static String executionId(String json) throws Exception {
-        return String.valueOf(new com.fasterxml.jackson.databind.ObjectMapper()
+        return String.valueOf(new tools.jackson.databind.ObjectMapper()
                 .readValue(json, Map.class).get("executionId"));
     }
 

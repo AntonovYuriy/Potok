@@ -1,7 +1,7 @@
 package io.potok.trigger;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.potok.action.TelegramClient;
 import io.potok.execution.ApprovalService;
 import io.potok.execution.ApprovalService.Outcome;
@@ -146,8 +146,8 @@ public class TelegramUpdatesPoller {
     }
 
     private void handleCallback(JsonNode callback) {
-        String callbackId = callback.path("id").asText();
-        String data = callback.path("data").asText("");
+        String callbackId = callback.path("id").asString();
+        String data = callback.path("data").asString("");
         if (data.startsWith("apr:") || data.startsWith("dny:")) {
             handleApprovalCallback(callbackId, data);
             return;
@@ -182,7 +182,7 @@ public class TelegramUpdatesPoller {
      */
     private void handleSubscriptionCallback(String callbackId, String workflowToken, JsonNode callback) {
         JsonNode message = callback.path("message");
-        String chatId = message.path("chat").path("id").asText("");
+        String chatId = message.path("chat").path("id").asString("");
         long messageId = message.path("message_id").asLong(0);
         if (chatId.isBlank() || messageId == 0) {
             answer(callbackId, "Cannot find the menu message");
@@ -221,12 +221,12 @@ public class TelegramUpdatesPoller {
         if (chat.isMissingNode()) {
             return;
         }
-        String chatId = chat.path("id").asText();
+        String chatId = chat.path("id").asString();
         if (chatId.isBlank()) {
             return;
         }
         String displayName = displayName(chat, message.path("from"));
-        String text = message.path("text").asText("");
+        String text = message.path("text").asString("");
 
         // /subscriptions is rendered as an interactive menu — it skips the
         // plain-text reply path entirely. Recipient upsert still runs so the
@@ -266,21 +266,21 @@ public class TelegramUpdatesPoller {
     }
 
     private static String displayName(JsonNode chat, JsonNode from) {
-        String username = first(chat.path("username").asText(""), from.path("username").asText(""));
+        String username = first(chat.path("username").asString(""), from.path("username").asString(""));
         if (!username.isEmpty()) {
             return "@" + username;
         }
-        String firstName = first(chat.path("first_name").asText(""), from.path("first_name").asText(""));
-        String lastName = first(chat.path("last_name").asText(""), from.path("last_name").asText(""));
+        String firstName = first(chat.path("first_name").asString(""), from.path("first_name").asString(""));
+        String lastName = first(chat.path("last_name").asString(""), from.path("last_name").asString(""));
         String full = (firstName + " " + lastName).trim();
         if (!full.isEmpty()) {
             return full;
         }
-        String title = chat.path("title").asText("");
+        String title = chat.path("title").asString("");
         if (!title.isEmpty()) {
             return title;
         }
-        return "chat " + chat.path("id").asText("?");
+        return "chat " + chat.path("id").asString("?");
     }
 
     private static String first(String a, String b) {

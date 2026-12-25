@@ -40,15 +40,20 @@ services:
       retries: 10
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: potok
       POSTGRES_USER: potok
       POSTGRES_PASSWORD: potok
+    # Postgres 18 images keep data under /var/lib/postgresql/<major>/docker,
+    # so the volume is mounted one level up. It is a new volume on purpose:
+    # potok-pgdata holds a Postgres 16 cluster that 18 cannot open, and it
+    # stays with the classic version. Moving data over is a dump/restore —
+    # docs/state.md, "Two versions".
     volumes:
-      - potok-pgdata:/var/lib/postgresql/data
+      - potok-pg18data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U potok -d potok"]
       interval: 5s
@@ -56,4 +61,4 @@ services:
       retries: 10
 
 volumes:
-  potok-pgdata:
+  potok-pg18data:

@@ -1,7 +1,7 @@
 package io.potok.template;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -67,14 +67,14 @@ public final class TemplateRenderer {
     /** Defaults for a manifest entry: every non-env param's default plus the workflow name. */
     public static Map<String, String> defaults(JsonNode entry) {
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("name", entry.path("default_name").asText(entry.path("id").asText()));
+        values.put("name", entry.path("default_name").asString(entry.path("id").asString()));
         for (JsonNode param : entry.path("params")) {
-            if ("env".equals(param.path("type").asText())) {
+            if ("env".equals(param.path("type").asString())) {
                 continue; // env params are UI notes; templates carry the ${VAR} literal
             }
-            String key = param.path("key").asText();
+            String key = param.path("key").asString();
             if (param.hasNonNull("default")) {
-                values.put(key, param.path("default").asText());
+                values.put(key, param.path("default").asString());
             }
         }
         return values;
@@ -87,9 +87,9 @@ public final class TemplateRenderer {
         JsonNode manifest = mapper.readTree(
                 Files.readString(root.resolve("src/main/resources/static/help/templates.json")));
         for (JsonNode entry : manifest) {
-            String id = entry.path("id").asText();
+            String id = entry.path("id").asString();
             Path tpl = root.resolve("templates").resolve(id + ".yaml.tpl");
-            Path out = root.resolve("examples").resolve(entry.path("file").asText());
+            Path out = root.resolve("examples").resolve(entry.path("file").asString());
             Files.writeString(out, render(Files.readString(tpl), defaults(entry)));
             System.out.println("rendered " + out);
         }

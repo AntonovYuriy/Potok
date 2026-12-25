@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** With POTOK_API_KEY set: /api/** + metrics/info need the key; /api/meta, /hooks, health stay open. */
 @TestPropertySource(properties = "potok.api-key=secret-key-123")
-@org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability
+@org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics
 class AuthIntegrationTest extends IntegrationTestBase {
 
     private ResponseEntity<Map<String, Object>> get(String url, String apiKey) {

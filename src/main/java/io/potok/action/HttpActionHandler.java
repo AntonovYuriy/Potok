@@ -1,7 +1,7 @@
 package io.potok.action;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -74,7 +74,7 @@ public class HttpActionHandler implements ActionHandler {
             try {
                 publisher = HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body));
                 jsonBody = true;
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 return StepResult.fail("failed to serialize request body: " + e.getMessage());
             }
         }
@@ -122,7 +122,7 @@ public class HttpActionHandler implements ActionHandler {
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
             try {
                 return objectMapper.readValue(trimmed, Object.class);
-            } catch (JsonProcessingException ignored) {
+            } catch (JacksonException ignored) {
                 // not valid JSON after all — fall through to raw string
             }
         }

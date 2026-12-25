@@ -1,7 +1,7 @@
 package io.potok.trigger;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.potok.definition.Workflow;
 import io.potok.definition.WorkflowRepository;
 import io.potok.execution.ExecutionService;
@@ -86,7 +86,7 @@ public class WebhookController {
         try {
             return objectMapper.readValue(body, new TypeReference<Map<String, Object>>() {
             });
-        } catch (java.io.IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             // non-JSON bodies are still valid triggers; keep the raw text
             return Map.of("raw", new String(body, StandardCharsets.UTF_8));
         }

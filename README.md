@@ -1,8 +1,8 @@
 # потóк
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Java 21](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
+![Java 25](https://img.shields.io/badge/Java-25-orange)
+![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
 **Potok** is a self-hosted workflow engine: triggers (cron, webhook, HTTP/RSS

@@ -1,7 +1,7 @@
 package io.potok;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.potok.execution.ExecutionStatus;
 import io.potok.execution.StepStatus;
 import io.potok.recipient.Recipient;
@@ -43,11 +43,11 @@ class HelpLocalizationTest {
 
         assertThat(fieldNames(uk)).isEqualTo(fieldNames(en));
         for (String key : fieldNames(en)) {
-            assertThat(en.path(key).asText()).as("en %s", key).isNotBlank();
-            assertThat(uk.path(key).asText()).as("uk %s", key).isNotBlank();
-            assertThat(placeholders(uk.path(key).asText()))
+            assertThat(en.path(key).asString()).as("en %s", key).isNotBlank();
+            assertThat(uk.path(key).asString()).as("uk %s", key).isNotBlank();
+            assertThat(placeholders(uk.path(key).asString()))
                     .as("placeholders of %s", key)
-                    .isEqualTo(placeholders(en.path(key).asText()));
+                    .isEqualTo(placeholders(en.path(key).asString()));
         }
     }
 
@@ -89,26 +89,26 @@ class HelpLocalizationTest {
         Set<String> ids = new TreeSet<>();
 
         for (JsonNode card : manifest) {
-            String id = card.path("id").asText();
+            String id = card.path("id").asString();
             ids.add(id);
             JsonNode translated = overlay.path(id);
             assertThat(translated.isObject()).as("uk overlay for %s", id).isTrue();
             assertThat(fieldNames(translated)).as("%s overlays wording only", id)
                     .isSubsetOf(Set.of("title", "problem", "trigger", "params"));
             for (String field : List.of("title", "problem", "trigger")) {
-                assertThat(translated.path(field).asText()).as("%s.%s", id, field).isNotBlank();
+                assertThat(translated.path(field).asString()).as("%s.%s", id, field).isNotBlank();
             }
 
             Set<String> keys = new TreeSet<>();
             for (JsonNode param : card.path("params")) {
-                String key = param.path("key").asText();
+                String key = param.path("key").asString();
                 keys.add(key);
                 JsonNode field = translated.path("params").path(key);
                 assertThat(fieldNames(field)).as("%s.%s overlays wording only", id, key)
                         .isSubsetOf(Set.of("label", "help"));
-                assertThat(field.path("label").asText()).as("%s.%s label", id, key).isNotBlank();
-                if (!param.path("help").asText().isBlank()) {
-                    assertThat(field.path("help").asText()).as("%s.%s help", id, key).isNotBlank();
+                assertThat(field.path("label").asString()).as("%s.%s label", id, key).isNotBlank();
+                if (!param.path("help").asString().isBlank()) {
+                    assertThat(field.path("help").asString()).as("%s.%s help", id, key).isNotBlank();
                 }
             }
             assertThat(fieldNames(translated.path("params"))).as("%s param keys", id).isEqualTo(keys);
@@ -131,19 +131,19 @@ class HelpLocalizationTest {
                         .isEqualTo(fieldNames(original));
                 for (String code : List.of("name", "syntax", "field")) {
                     if (original.has(code)) {
-                        assertThat(translated.path(code).asText()).as("%s[%d].%s", section, i, code)
-                                .isEqualTo(original.path(code).asText());
+                        assertThat(translated.path(code).asString()).as("%s[%d].%s", section, i, code)
+                                .isEqualTo(original.path(code).asString());
                     }
                 }
                 for (String field : fieldNames(translated)) {
-                    assertThat(translated.path(field).asText()).as("%s[%d].%s", section, i, field)
+                    assertThat(translated.path(field).asString()).as("%s[%d].%s", section, i, field)
                             .isNotBlank();
                 }
             }
         }
         assertThat(fieldNames(uk.path("conditions"))).isEqualTo(fieldNames(en.path("conditions")));
-        assertThat(uk.path("conditions").path("grammar").asText())
-                .isEqualTo(en.path("conditions").path("grammar").asText());
+        assertThat(uk.path("conditions").path("grammar").asString())
+                .isEqualTo(en.path("conditions").path("grammar").asString());
     }
 
     @Test
@@ -160,7 +160,7 @@ class HelpLocalizationTest {
 
     private static Set<String> fieldNames(JsonNode node) {
         Set<String> names = new TreeSet<>();
-        node.fieldNames().forEachRemaining(names::add);
+        names.addAll(node.propertyNames());
         return names;
     }
 

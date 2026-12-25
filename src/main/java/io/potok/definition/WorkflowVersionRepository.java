@@ -1,7 +1,7 @@
 package io.potok.definition;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -81,7 +81,7 @@ public class WorkflowVersionRepository {
                     objectMapper.readValue(rs.getString("definition"), WorkflowDefinition.class),
                     rs.getString("comment"),
                     rs.getObject("created_at", OffsetDateTime.class));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("failed to deserialize workflow version definition", e);
         }
     }
@@ -89,7 +89,7 @@ public class WorkflowVersionRepository {
     private String toJson(WorkflowDefinition definition) {
         try {
             return objectMapper.writeValueAsString(definition);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("failed to serialize workflow definition", e);
         }
     }

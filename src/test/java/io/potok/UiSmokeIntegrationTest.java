@@ -28,7 +28,8 @@ class UiSmokeIntegrationTest extends IntegrationTestBase {
     void localizationAssetsShipInTheJar() {
         for (String path : new String[] {
                 "/js/i18n.js", "/i18n/en.json", "/i18n/uk.json",
-                "/help/templates.uk.json", "/help/reference.uk.json", "/help/connect.uk.md"}) {
+                "/help/templates.uk.json", "/help/reference.uk.json", "/help/connect.uk.md",
+                "/css/fonts.css", "/fonts/golos-text-400-700-cyrillic.woff2"}) {
             assertThat(rest.getForEntity(path, String.class).getStatusCode()).as(path)
                     .isEqualTo(HttpStatus.OK);
         }

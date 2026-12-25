@@ -1,7 +1,7 @@
 package io.potok;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.potok.template.TemplateRenderer;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -36,7 +36,7 @@ class TemplatesIntegrationTest extends IntegrationTestBase {
         assertThat(manifest.size()).isGreaterThanOrEqualTo(15);
 
         for (JsonNode entry : manifest) {
-            String id = entry.path("id").asText();
+            String id = entry.path("id").asString();
             Path tpl = Path.of("templates", id + ".yaml.tpl");
             assertThat(tpl).as("template file for %s", id).exists();
 
@@ -46,10 +46,10 @@ class TemplatesIntegrationTest extends IntegrationTestBase {
                     .doesNotContain("{{param.");
 
             // drift guard: committed example == template + defaults
-            Path example = Path.of("examples", entry.path("file").asText());
+            Path example = Path.of("examples", entry.path("file").asString());
             assertThat(rendered)
                     .as("examples/%s must equal rendered template %s — run ./gradlew renderExamples",
-                            entry.path("file").asText(), id)
+                            entry.path("file").asString(), id)
                     .isEqualTo(Files.readString(example));
 
             // and the live API accepts it
@@ -65,17 +65,17 @@ class TemplatesIntegrationTest extends IntegrationTestBase {
     void manifestEntriesAreFormReady() throws Exception {
         Set<String> ids = new HashSet<>();
         for (JsonNode entry : manifest()) {
-            String id = entry.path("id").asText();
+            String id = entry.path("id").asString();
             assertThat(ids.add(id)).as("unique id %s", id).isTrue();
-            assertThat(entry.path("default_name").asText()).as("%s default_name", id).isNotEmpty();
+            assertThat(entry.path("default_name").asString()).as("%s default_name", id).isNotEmpty();
             assertThat(entry.path("params").size()).as("%s has params", id).isGreaterThan(0);
             for (JsonNode param : entry.path("params")) {
-                assertThat(param.path("key").asText()).isNotEmpty();
-                assertThat(param.path("label").asText()).isNotEmpty();
-                String type = param.path("type").asText();
+                assertThat(param.path("key").asString()).isNotEmpty();
+                assertThat(param.path("label").asString()).isNotEmpty();
+                String type = param.path("type").asString();
                 assertThat(type).isIn("url", "string", "duration", "cron", "number", "text", "select", "env");
                 if (type.equals("env")) {
-                    assertThat(param.path("env").asText()).isNotEmpty();
+                    assertThat(param.path("env").asString()).isNotEmpty();
                 } else {
                     assertThat(param.hasNonNull("default")).as("%s.%s default", id, param.path("key")).isTrue();
                 }
@@ -85,7 +85,7 @@ class TemplatesIntegrationTest extends IntegrationTestBase {
                     assertThat(param.path("options").size()).isGreaterThan(1);
                     boolean defaultInOptions = false;
                     for (JsonNode option : param.path("options")) {
-                        defaultInOptions |= option.asText().equals(param.path("default").asText());
+                        defaultInOptions |= option.asString().equals(param.path("default").asString());
                     }
                     assertThat(defaultInOptions)
                             .as("%s.%s default must be one of the options", id, param.path("key")).isTrue();
@@ -114,7 +114,7 @@ class TemplatesIntegrationTest extends IntegrationTestBase {
     @Test
     void galleryIsOrderedBySimplicity() throws Exception {
         java.util.List<String> ids = new java.util.ArrayList<>();
-        manifest().forEach(entry -> ids.add(entry.path("id").asText()));
+        manifest().forEach(entry -> ids.add(entry.path("id").asString()));
         assertThat(ids).containsExactly(
                 "simple-reminder", "follow-up-reminder", "json-threshold", "email-alert",
                 "multi-channel-alert", "confirm-before-act", "keyword-on-page", "price-drop",

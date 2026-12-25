@@ -18,11 +18,11 @@ public class ExecutionRepository {
 
     private final JdbcClient jdbc;
     private final Json json;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final tools.jackson.databind.ObjectMapper objectMapper;
     private final RowMapper<WorkflowExecution> rowMapper;
 
     public ExecutionRepository(JdbcClient jdbc, Json json,
-                               com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+                               tools.jackson.databind.ObjectMapper objectMapper) {
         this.jdbc = jdbc;
         this.json = json;
         this.objectMapper = objectMapper;
@@ -43,7 +43,7 @@ public class ExecutionRepository {
                     .param("definition", objectMapper.writeValueAsString(definition))
                     .query(rowMapper)
                     .single();
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException("failed to snapshot definition", e);
         }
     }
@@ -110,7 +110,7 @@ public class ExecutionRepository {
         if (definitionJson != null) {
             try {
                 definition = objectMapper.readValue(definitionJson, io.potok.definition.WorkflowDefinition.class);
-            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            } catch (tools.jackson.core.JacksonException e) {
                 throw new IllegalStateException("failed to read definition snapshot", e);
             }
         }

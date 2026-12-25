@@ -24,7 +24,7 @@ function showEdition(meta) {
         link.dataset.i18n = classic ? 'edition.toCurrent' : 'edition.toClassic';
         link.hidden = false;
     }
-    applyStatic(document.querySelector('.topbar-right'));
+    applyStatic(link.parentElement);
 }
 
 function promptForKey() {

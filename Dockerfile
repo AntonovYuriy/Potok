@@ -1,5 +1,5 @@
 # ---- build stage ----
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 
 # Cache the Gradle distribution and dependencies between builds
@@ -13,7 +13,7 @@ COPY templates templates
 RUN ./gradlew --no-daemon bootJar -x test
 
 # ---- runtime stage ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 RUN useradd --system --uid 1001 potok

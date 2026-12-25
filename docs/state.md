@@ -1,15 +1,11 @@
 # State
 
-Updated: 2026-09-21, commit — see `git log -1`.
+Updated: 2026-10-13, commit — see `git log -1`.
 
 ## In progress
 
-- Adopting the shared development standard (issue #1, branch
-  `chore/1-adopt-standard`). Infrastructure only: `Makefile`, `gate.yml`,
-  `scripts/gate-retry.sh`, this file, `.claude/skills/troubleshooting.md`,
-  `CLAUDE.md`. Product code, `Dockerfile` and `docker-compose.yml` are
-  deliberately untouched.
-  Not finished: `test-integration` is still an honest stub, see below.
+- Nothing. (The shared development standard landed in #2; `test-integration`
+  remains an honest stub, see below.)
 
 ## Blocked
 
@@ -32,6 +28,16 @@ Updated: 2026-09-21, commit — see `git log -1`.
   it never earned.
 - **Skips are red.** `make test` counts `skipped` in the JUnit XML and fails
   on anything above zero.
+- **The dashboard is bilingual (EN default, UA) and translates wording only.**
+  UI strings live in `static/i18n/{en,uk}.json`; help content gets
+  side-by-side overlays (`help/templates.uk.json`, `help/reference.uk.json`,
+  `help/connect.uk.md`) while ids, defaults, select options, YAML and code
+  samples always come from the English originals — so the English files and
+  their tests stay untouched. Not translated on purpose: data (workflow names,
+  YAML, outputs), messages produced by the server (validation errors, preview
+  summaries) and the text of notifications. The choice is remembered per
+  browser (`localStorage`); switching repaints the open view except the YAML
+  editor and the template form, which would lose unsaved input.
 
 ## Traps
 
@@ -48,6 +54,11 @@ Updated: 2026-09-21, commit — see `git log -1`.
 - **Tests need a running Docker.** Testcontainers starts a real Postgres.
 - **Editing `templates/` without `./gradlew renderExamples`** leaves
   `examples/` stale and turns the drift tests red.
+- **A new UI string or help card needs its Ukrainian twin.**
+  `HelpLocalizationTest` fails when `en.json`/`uk.json` keys or placeholders
+  differ, when the UI calls a key that does not exist, when a card or form
+  field has no entry in `templates.uk.json`, or when a code sample in
+  `connect.uk.md` stops matching `connect.md` byte for byte.
 - The `smoke` and `verify` targets expect `.env` next to
   `docker-compose.yml`; it is not in git by design.
 - **`make verify` remaps the host ports** (`18080`, `55432`) through an

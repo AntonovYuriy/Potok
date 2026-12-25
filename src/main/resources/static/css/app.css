@@ -55,6 +55,20 @@ body {
 .topbar nav a:hover { color: var(--text); background: var(--surface-2); }
 .topbar nav a.active { color: var(--accent); background: var(--surface-2); }
 
+.topbar-right { display: flex; align-items: center; gap: .75rem; }
+
+.lang-switch { display: inline-flex; }
+.lang-switch button {
+    padding: .15rem .5rem;
+    font-size: .75rem;
+    color: var(--muted);
+    border-radius: 0;
+}
+.lang-switch button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.lang-switch button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.lang-switch button + button { margin-left: -1px; }
+.lang-switch button.lang-active { color: var(--accent); border-color: var(--accent); position: relative; z-index: 1; }
+
 .badge-count {
     background: var(--fail);
     color: #fff;
@@ -365,3 +379,21 @@ a.btn { text-decoration: none; display: inline-block; }
     border: 1px solid var(--border); border-radius: 6px;
 }
 .row { display: flex; }
+
+/* Link between the classic and the current edition (shown only when both run). */
+.edition-switch {
+    font-size: .85rem;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.edition-switch:hover { text-decoration: underline; }
+.edition-badge {
+    font-size: .75rem;
+    padding: .1rem .45rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    opacity: .7;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}

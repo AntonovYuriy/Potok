@@ -2,6 +2,7 @@
 // entirely while the tab is hidden — a background tab must not generate load).
 // Editor views never auto-refresh — that would eat unsaved typing.
 import { initAuth } from './api.js';
+import { initI18n, LANG_EVENT } from './i18n.js';
 import { workflowList, workflowDetail, executionDetail, dlqList, refreshDlqBadge, editorView, tokensView, recipientsView, refreshRecipientsBadge, settingsView } from './views.js';
 import { helpView } from './help.js';
 
@@ -53,6 +54,16 @@ document.addEventListener('visibilitychange', () => {
     if (!document.hidden) route();
 });
 
+// A language switch repaints the open view in place — except the YAML editor
+// and the template form, where a repaint would discard what the user typed;
+// those pick up the new language on the next navigation.
+const keepsUnsavedInput = hash =>
+    hash === '#/new' || /^#\/wf\/[0-9a-f-]+\/edit/.test(hash) || /^#\/help\/.+\/use$/.test(hash);
+window.addEventListener(LANG_EVENT, () => {
+    if (!keepsUnsavedInput(location.hash)) route();
+});
+
+await initI18n();
 await initAuth();
 route();
 refreshDlqBadge();

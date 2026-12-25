@@ -2,9 +2,13 @@
 // Data: /help/templates.json (cards + param schemas), /help/templates/*.yaml.tpl
 // (parameterized sources), /help/examples/* (rendered previews) — all generated
 // from the same templates/ directory that feeds examples/ and the docs.
+// Translations ship next to the originals (templates.uk.json, reference.uk.json,
+// connect.uk.md) and only replace wording — ids, defaults, options, YAML and
+// code samples always come from the English source of truth.
 import { apiYaml } from './api.js';
 import { runPreview } from './preview.js';
 import { renderMarkdown } from './markdown.js';
+import { t, lang, fetchLocalized } from './i18n.js';
 
 const view = () => document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -25,20 +29,20 @@ function renderTemplate(tpl, values) {
 }
 
 const VALIDATORS = {
-    url: v => /^https?:\/\/.+/.test(v) || 'must start with http(s)://',
-    duration: v => /^\d+(s|m|h|d)$/.test(v) || 'use forms like 30s, 10m, 1h, 3d',
-    cron: v => v.trim().split(/\s+/).length === 5 || 'needs 5 space-separated fields',
-    number: v => /^-?\d+(\.\d+)?$/.test(v) || 'must be a number',
-    string: v => v.trim().length > 0 || 'cannot be empty',
-    text: v => v.trim().length > 0 || 'cannot be empty',
+    url: v => /^https?:\/\/.+/.test(v) || t('help.v.url'),
+    duration: v => /^\d+(s|m|h|d)$/.test(v) || t('help.v.duration'),
+    cron: v => v.trim().split(/\s+/).length === 5 || t('help.v.cron'),
+    number: v => /^-?\d+(\.\d+)?$/.test(v) || t('help.v.number'),
+    string: v => v.trim().length > 0 || t('help.v.empty'),
+    text: v => v.trim().length > 0 || t('help.v.empty'),
 };
 
 function validateParam(param, value) {
     if (!value || !value.trim()) {
-        return param.required ? 'required' : null;
+        return param.required ? t('help.v.required') : null;
     }
     if (param.type === 'select') {
-        return param.options.includes(value.trim()) ? null : `must be one of: ${param.options.join(' ')}`;
+        return param.options.includes(value.trim()) ? null : t('help.v.oneOf', { list: param.options.join(' ') });
     }
     const check = VALIDATORS[param.type];
     if (!check) return null;
@@ -46,8 +50,29 @@ function validateParam(param, value) {
     return result === true ? null : result;
 }
 
+// Wording-only overlay: title/problem/trigger per card, label/help per param.
+function localizeTemplate(template, overlay) {
+    if (!overlay) return template;
+    return {
+        ...template,
+        title: overlay.title ?? template.title,
+        problem: overlay.problem ?? template.problem,
+        trigger: overlay.trigger ?? template.trigger,
+        params: template.params.map(p => ({
+            ...p,
+            label: overlay.params?.[p.key]?.label ?? p.label,
+            help: overlay.params?.[p.key]?.help ?? p.help,
+        })),
+    };
+}
+
 async function loadTemplates() {
-    return fetch('/help/templates.json').then(r => r.json());
+    const templates = await fetch('/help/templates.json').then(r => r.json());
+    if (lang() === 'en') return templates;
+    const overlay = await fetch(`/help/templates.${lang()}.json`)
+        .then(r => (r.ok ? r.json() : {}))
+        .catch(() => ({}));
+    return templates.map(template => localizeTemplate(template, overlay[template.id]));
 }
 
 export async function helpView() {
@@ -68,11 +93,11 @@ export async function helpView() {
 
 async function renderShell(tab) {
     view().innerHTML = `
-        <h1>Help</h1>
+        <h1>${t('help.title')}</h1>
         <div class="toolbar">
-            <button id="tab-examples" class="${tab === 'examples' ? 'tab-active' : ''}">Examples</button>
-            <button id="tab-reference" class="${tab === 'reference' ? 'tab-active' : ''}">YAML reference</button>
-            <button id="tab-connect" class="${tab === 'connect' ? 'tab-active' : ''}">Connect &amp; API</button>
+            <button id="tab-examples" class="${tab === 'examples' ? 'tab-active' : ''}">${t('help.tabExamples')}</button>
+            <button id="tab-reference" class="${tab === 'reference' ? 'tab-active' : ''}">${t('help.tabReference')}</button>
+            <button id="tab-connect" class="${tab === 'connect' ? 'tab-active' : ''}">${esc(t('help.tabConnect'))}</button>
         </div>
         <div id="help-body"></div>`;
     document.getElementById('tab-examples').onclick = () => { location.hash = '#/help'; };
@@ -90,15 +115,14 @@ async function renderShell(tab) {
 async function renderExamples() {
     const templates = await loadTemplates();
     document.getElementById('help-body').innerHTML = `
-        <p class="muted">Integrating another program with this Potok instance?
-            See <a href="#/help/connect">Connect &amp; API</a> for webhooks, signed deliveries, and the REST endpoints.</p>
-        <div class="cards">${templates.map(t => `
-            <div class="case-card" data-case="${t.id}">
-                <h3>${esc(t.title)}</h3>
-                <p class="muted">${esc(t.problem)}</p>
+        <p class="muted">${t('help.examplesIntroHtml')}</p>
+        <div class="cards">${templates.map(card => `
+            <div class="case-card" data-case="${card.id}">
+                <h3>${esc(card.title)}</h3>
+                <p class="muted">${esc(card.problem)}</p>
                 <div>
-                    <span class="status RUNNING">${esc(t.trigger)}</span>
-                    ${t.actions.map(a => `<span class="status SKIPPED">${esc(a)}</span>`).join(' ')}
+                    <span class="status RUNNING">${esc(card.trigger)}</span>
+                    ${card.actions.map(a => `<span class="status SKIPPED">${esc(a)}</span>`).join(' ')}
                 </div>
             </div>`).join('')}
         </div>`;
@@ -108,22 +132,22 @@ async function renderExamples() {
 
 async function caseDetail(id) {
     const templates = await loadTemplates();
-    const t = templates.find(x => x.id === id);
-    const yaml = await fetch(`/help/examples/${t.file}`).then(r => r.text());
+    const card = templates.find(x => x.id === id);
+    const yaml = await fetch(`/help/examples/${card.file}`).then(r => r.text());
+    const needs = card.params.filter(p => p.required && p.type !== 'env')
+        .map(p => p.label.toLowerCase()).join(', ') || t('help.needsNothing');
     document.getElementById('help-body').innerHTML = `
         <div class="card">
-            <h2>${esc(t.title)}</h2>
-            <p>${esc(t.problem)}</p>
-            <p class="muted">What you'll need: ${esc(
-                t.params.filter(p => p.required && p.type !== 'env')
-                    .map(p => p.label.toLowerCase()).join(', ') || 'nothing — just a name')}.</p>
-            <p class="muted">What arrives in Telegram:</p>
-            <pre class="yaml">${esc(t.sample)}</pre>
-            <details><summary class="muted">YAML preview (defaults)</summary>
+            <h2>${esc(card.title)}</h2>
+            <p>${esc(card.problem)}</p>
+            <p class="muted">${esc(t('help.needs', { list: needs }))}</p>
+            <p class="muted">${t('help.arrives')}</p>
+            <pre class="yaml">${esc(card.sample)}</pre>
+            <details><summary class="muted">${t('help.yamlPreview')}</summary>
                 <pre class="yaml">${esc(yaml)}</pre></details>
             <div class="toolbar">
-                <button id="use-btn">Use template</button>
-                <button id="back-btn">← All examples</button>
+                <button id="use-btn">${t('help.useTemplate')}</button>
+                <button id="back-btn">${t('help.allExamples')}</button>
             </div>
         </div>`;
     document.getElementById('use-btn').onclick = () => { location.hash = `#/help/${id}/use`; };
@@ -133,10 +157,10 @@ async function caseDetail(id) {
 /** The form: one typed field per param; submit renders YAML and creates the workflow. */
 async function useForm(id) {
     const templates = await loadTemplates();
-    const t = templates.find(x => x.id === id);
+    const card = templates.find(x => x.id === id);
     const tpl = await fetch(`/help/templates/${id}.yaml.tpl`).then(r => r.text());
-    const editable = t.params.filter(p => p.type !== 'env');
-    const envNotes = t.params.filter(p => p.type === 'env');
+    const editable = card.params.filter(p => p.type !== 'env');
+    const envNotes = card.params.filter(p => p.type === 'env');
 
     const inputType = p => p.type === 'url' ? 'url' : p.type === 'number' ? 'number' : 'text';
     const field = p => `
@@ -155,11 +179,11 @@ async function useForm(id) {
 
     document.getElementById('help-body').innerHTML = `
         <div class="card form-card">
-            <h2>${esc(t.title)}</h2>
+            <h2>${esc(card.title)}</h2>
             <label class="form-field" data-key="name">
-                <span>Workflow name <em class="req">*</em></span>
-                <input id="param-name" type="text" value="${esc(t.default_name)}">
-                <small class="muted">Unique among active workflows</small>
+                <span>${t('help.wfName')} <em class="req">*</em></span>
+                <input id="param-name" type="text" value="${esc(card.default_name)}">
+                <small class="muted">${t('help.wfNameHint')}</small>
                 <small class="field-error" hidden></small>
             </label>
             ${editable.map(field).join('')}
@@ -167,10 +191,10 @@ async function useForm(id) {
                 <div class="env-note">🔒 ${esc(p.label)}: ${esc(p.help)}</div>`).join('')}
             <div id="form-error" class="editor-error" hidden></div>
             <div class="toolbar">
-                <button id="create-btn">Create workflow</button>
-                <button id="preview-btn">Preview ▶ what would happen now</button>
-                <a class="btn" href="#" id="advanced-link">Advanced: edit YAML</a>
-                <a class="btn" href="#/help/${id}">Cancel</a>
+                <button id="create-btn">${t('help.createWorkflow')}</button>
+                <button id="preview-btn">${t('common.previewBtn')}</button>
+                <a class="btn" href="#" id="advanced-link">${t('help.advanced')}</a>
+                <a class="btn" href="#/help/${id}">${t('common.cancel')}</a>
             </div>
         </div>
         <div id="preview-result"></div>`;
@@ -222,35 +246,34 @@ async function useForm(id) {
 }
 
 async function renderConnect() {
-    const source = await fetch('/help/connect.md').then(r => r.text());
+    const source = await fetchLocalized('/help/connect.md').then(r => r.text());
     const base = location.origin || '';
     document.getElementById('help-body').innerHTML = `
         <div class="card markdown-doc">${renderMarkdown(source.replaceAll('{base}', base))}</div>`;
 }
 
 async function renderReference() {
-    const ref = await fetch('/help/reference.json').then(r => r.json());
+    const ref = await fetchLocalized('/help/reference.json').then(r => r.json());
     const rows = (items, cols) => items.map(i =>
         `<tr>${cols.map(c => `<td>${c === 'syntax' || c === 'params' || c === 'output'
             ? `<code>${esc(i[c])}</code>` : esc(i[c])}</td>`).join('')}</tr>`).join('');
     document.getElementById('help-body').innerHTML = `
-        <p class="muted">Templates are forms now: pick one in Examples, fill the fields, done — YAML is generated for you.
-        Preview ▶ runs the workflow once in dry-run mode: read-only fetches happen for real, messages are shown but not sent, nothing is saved.</p>
-        <div class="card"><h2>Triggers</h2>
-            <table><thead><tr><th>Type</th><th>Syntax</th><th>Notes</th></tr></thead>
+        <p class="muted">${t('help.refIntro')}</p>
+        <div class="card"><h2>${t('help.refTriggers')}</h2>
+            <table><thead><tr><th>${t('help.refType')}</th><th>${t('help.refSyntax')}</th><th>${t('help.refNotes')}</th></tr></thead>
             <tbody>${rows(ref.triggers, ['name', 'syntax', 'notes'])}</tbody></table></div>
-        <div class="card"><h2>Step fields</h2>
-            <table><thead><tr><th>Field</th><th>Notes</th></tr></thead>
+        <div class="card"><h2>${t('help.refStepFields')}</h2>
+            <table><thead><tr><th>${t('help.refField')}</th><th>${t('help.refNotes')}</th></tr></thead>
             <tbody>${rows(ref.stepFields, ['field', 'notes'])}</tbody></table></div>
-        <div class="card"><h2>Conditions</h2>
+        <div class="card"><h2>${t('help.refConditions')}</h2>
             <pre class="yaml">${esc(ref.conditions.grammar)}</pre>
-            <p>Operators: <code>${esc(ref.conditions.operators)}</code></p>
-            <p>Functions: ${esc(ref.conditions.functions)}</p>
+            <p>${t('help.refOperators')} <code>${esc(ref.conditions.operators)}</code></p>
+            <p>${t('help.refFunctions')} ${esc(ref.conditions.functions)}</p>
             <p class="muted">${esc(ref.conditions.validated)}</p></div>
-        <div class="card"><h2>Templating</h2>
-            <table><thead><tr><th>Syntax</th><th>Notes</th></tr></thead>
+        <div class="card"><h2>${t('help.refTemplating')}</h2>
+            <table><thead><tr><th>${t('help.refSyntax')}</th><th>${t('help.refNotes')}</th></tr></thead>
             <tbody>${rows(ref.templating, ['syntax', 'notes'])}</tbody></table></div>
-        <div class="card"><h2>Actions</h2>
-            <table><thead><tr><th>Action</th><th>Params</th><th>Output</th></tr></thead>
+        <div class="card"><h2>${t('help.refActions')}</h2>
+            <table><thead><tr><th>${t('help.refAction')}</th><th>${t('help.refParams')}</th><th>${t('help.refOutput')}</th></tr></thead>
             <tbody>${rows(ref.actions, ['name', 'params', 'output'])}</tbody></table></div>`;
 }

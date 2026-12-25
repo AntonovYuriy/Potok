@@ -41,6 +41,9 @@ potok:
   api-key: ${POTOK_API_KEY:}
   secret-key: ${POTOK_SECRET_KEY:}
   public-url: ${POTOK_PUBLIC_URL:http://localhost:8080}
+  # classic | current; empty = a single edition, no link to the other one
+  edition: ${POTOK_EDITION:}
+  alternate-url: ${POTOK_ALTERNATE_URL:}
   queue:
     workers: ${POTOK_QUEUE_WORKERS:2}
     poll-interval: ${POTOK_QUEUE_POLL_INTERVAL:PT10S}

@@ -237,6 +237,9 @@ validation errors, **version history with rollback**, execution step timeline
 (durations, attempts, errors, outputs), DLQ ops, **API tokens** page.
 Auth-aware: `/api/meta` (public) tells the UI whether to prompt for a key.
 Open views poll every 15s and pause entirely while the tab is hidden.
+**English and Ukrainian** — an EN/UA switch in the header translates the
+whole interface and the Help section; the choice is remembered per browser.
+Workflow data, server messages and notification texts are never translated.
 
 **Preview — "what would happen right now".** Both the template form and the
 YAML editor have a *Preview ▶* button: the workflow runs once, synchronously,
@@ -444,6 +447,8 @@ they cannot drift.
 | `POTOK_ALLOW_PRIVATE_URLS` | `false` | disable the SSRF guard (see Security) — applies to http, pollers, RSS, ssl_check |
 | `POTOK_PREVIEW_TIMEOUT` | `PT10S` | wall-clock budget for `/api/preview` |
 | `POTOK_PUBLIC_URL` | `http://localhost:8080` | base URL for approval links in Telegram |
+| `POTOK_EDITION` | *(empty)* | `classic` or `current` when two editions run side by side; empty = a single instance |
+| `POTOK_ALTERNATE_URL` | *(empty)* | address of the other edition; with `POTOK_EDITION` set, the header links to it |
 | `POTOK_TELEGRAM_POLL_UPDATES` | `true` | native button taps + recipient ingest via getUpdates; `false` = URL buttons, no auto recipient registration |
 | `POTOK_LOG_JSON` | `false` | structured JSON logs |
 | `POTOK_TELEGRAM_API_BASE` | `https://api.telegram.org` | Bot API base (tests/self-hosted) |

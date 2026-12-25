@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "3.5.14"
+    id("org.springframework.boot") version "3.5.16"
     id("io.spring.dependency-management") version "1.1.7"
     // Retry rarely-flaky tests automatically. Spring's @SpringBootTest random
     // port allocation occasionally races with a port that another (caching)
@@ -8,7 +8,7 @@ plugins {
     // surfaces them as `parsing HTTP/1.1 status line, receiving [??????…]`.
     // One retry is enough to absorb the rare collision without masking real
     // failures — maxFailures still fails the build fast on widespread breakage.
-    id("org.gradle.test-retry") version "1.6.2"
+    id("org.gradle.test-retry") version "1.6.6"
     id("com.diffplug.spotless") version "6.25.0"
 }
 
@@ -30,10 +30,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("com.rometools:rome:2.1.0")
+    implementation("com.rometools:rome:2.2.0")
     implementation("com.jayway.jsonpath:json-path:2.9.0")
-    implementation("org.jsoup:jsoup:1.22.2")
-    implementation("org.eclipse.angus:angus-mail:2.0.3")
+    implementation("org.jsoup:jsoup:1.24.1")
+    implementation("org.eclipse.angus:angus-mail:2.0.5")
     implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("net.logstash.logback:logstash-logback-encoder:8.1")
     implementation("org.flywaydb:flyway-core")
@@ -44,8 +44,8 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:postgresql")
     testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.wiremock:wiremock-standalone:3.13.2")
-    testImplementation("com.icegreen:greenmail:2.1.3")
+    testImplementation("org.wiremock:wiremock-standalone:3.13.3")
+    testImplementation("com.icegreen:greenmail:2.1.18")
     testImplementation("org.awaitility:awaitility")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

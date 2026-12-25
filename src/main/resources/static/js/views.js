@@ -1,6 +1,7 @@
 // View renderers. Each returns nothing; they write into #view.
 import { api, apiYaml } from './api.js';
 import { runPreview } from './preview.js';
+import { t, has, locale } from './i18n.js';
 
 const view = () => document.getElementById('view');
 
@@ -23,16 +24,20 @@ async function op(action, refresh) {
     refresh();
 }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const fmtTime = t => t ? new Date(t).toLocaleString() : '—';
+const fmtTime = ts => ts ? new Date(ts).toLocaleString(locale()) : '—';
 const duration = (a, b) => (a && b) ? `${((new Date(b) - new Date(a)) / 1000).toFixed(2)}s` : '';
-const statusBadge = s => `<span class="status ${esc(s)}">${esc(s)}</span>`;
+// The CSS class stays the raw status value; only the visible label is translated.
+const statusLabel = (prefix, s) => has(`${prefix}.${s}`) ? t(`${prefix}.${s}`) : s;
+const statusBadge = s => `<span class="status ${esc(s)}">${esc(statusLabel('status', s))}</span>`;
+const enabledBadge = enabled =>
+    `<span class="status ${enabled ? 'enabled' : 'disabled'}">${enabled ? t('common.enabled') : t('common.disabled')}</span>`;
 
 function triggerKind(definition) {
-    const t = definition?.trigger || {};
-    if (t.cron) return `cron <code>${esc(t.cron)}</code>`;
-    if (t.webhook) return `webhook <code>/hooks/${esc(t.webhook.path)}</code>`;
-    if (t.poll) return `poll <code>${esc(t.poll.interval)}</code>`;
-    if (t.rss) return `rss <code>${esc(t.rss.interval)}</code>`;
+    const trigger = definition?.trigger || {};
+    if (trigger.cron) return `cron <code>${esc(trigger.cron)}</code>`;
+    if (trigger.webhook) return `webhook <code>/hooks/${esc(trigger.webhook.path)}</code>`;
+    if (trigger.poll) return `poll <code>${esc(trigger.poll.interval)}</code>`;
+    if (trigger.rss) return `rss <code>${esc(trigger.rss.interval)}</code>`;
     return '—';
 }
 
@@ -44,28 +49,28 @@ export async function workflowList() {
     const rows = workflows.map((w, i) => {
         const last = lastRuns[i];
         const subBadge = w.subscribable
-            ? ` <span class="status enabled" title="recipients can subscribe to this workflow via the bot">📋 subscribable</span>`
+            ? ` <span class="status enabled" title="${t('wf.subscribableTitle')}">${t('wf.subscribable')}</span>`
             : '';
         return `<tr>
             <td><a href="#/wf/${w.id}">${esc(w.name)}</a>${subBadge}</td>
             <td>${triggerKind(w.definition)}</td>
-            <td><span class="status ${w.enabled ? 'enabled' : 'disabled'}">${w.enabled ? 'enabled' : 'disabled'}</span></td>
-            <td>${last ? `<a href="#/exec/${last.id}">${statusBadge(last.status)}</a> <span class="muted">${fmtTime(last.createdAt)}</span>` : '<span class="muted">never</span>'}</td>
+            <td>${enabledBadge(w.enabled)}</td>
+            <td>${last ? `<a href="#/exec/${last.id}">${statusBadge(last.status)}</a> <span class="muted">${fmtTime(last.createdAt)}</span>` : `<span class="muted">${t('common.never')}</span>`}</td>
             <td>
-                <button data-run="${w.id}" ${w.enabled ? '' : 'disabled'}>Run</button>
+                <button data-run="${w.id}" ${w.enabled ? '' : 'disabled'}>${t('wf.run')}</button>
                 ${w.enabled
-                    ? `<button class="danger" data-disable="${w.id}">Disable</button>`
-                    : `<button data-enable="${w.id}">Enable</button>
-                       <button class="danger" data-delete="${w.id}" data-name="${esc(w.name)}">Delete</button>`}
+                    ? `<button class="danger" data-disable="${w.id}">${t('wf.disable')}</button>`
+                    : `<button data-enable="${w.id}">${t('wf.enable')}</button>
+                       <button class="danger" data-delete="${w.id}" data-name="${esc(w.name)}">${t('common.delete')}</button>`}
             </td>
         </tr>`;
     }).join('');
 
-    view().innerHTML = `<h1>Workflows</h1>
-        <div class="toolbar"><a class="btn" href="#/new">＋ New workflow</a></div>
-        ${workflows.length === 0 ? '<div class="empty">No workflows yet — create one with the editor</div>' : `
+    view().innerHTML = `<h1>${t('wf.title')}</h1>
+        <div class="toolbar"><a class="btn" href="#/new">${t('wf.new')}</a></div>
+        ${workflows.length === 0 ? `<div class="empty">${t('wf.empty')}</div>` : `
         <table>
-            <thead><tr><th>Name</th><th>Trigger</th><th>State</th><th>Last run</th><th></th></tr></thead>
+            <thead><tr><th>${t('wf.colName')}</th><th>${t('wf.colTrigger')}</th><th>${t('wf.colState')}</th><th>${t('wf.colLastRun')}</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
         </table>`}`;
 
@@ -76,7 +81,7 @@ export async function workflowList() {
     view().querySelectorAll('[data-enable]').forEach(b => b.onclick = () =>
         op(() => api(`/api/workflows/${b.dataset.enable}/enable`, { method: 'POST' }), workflowList));
     view().querySelectorAll('[data-delete]').forEach(b => b.onclick = () => {
-        if (!confirm(`Permanently delete "${b.dataset.name}" and all its history? This cannot be undone.`)) {
+        if (!confirm(t('wf.confirmDelete', { name: b.dataset.name }))) {
             return;
         }
         op(() => api(`/api/workflows/${b.dataset.delete}?permanent=true`, { method: 'DELETE' }), workflowList);
@@ -103,54 +108,53 @@ export async function workflowDetail(id, page = 0) {
 
     view().innerHTML = `
         <h1>${esc(workflow.name)}
-            <span class="status ${workflow.enabled ? 'enabled' : 'disabled'}">${workflow.enabled ? 'enabled' : 'disabled'}</span>
+            ${enabledBadge(workflow.enabled)}
         </h1>
         <div class="toolbar">
-            <button id="run-btn" ${workflow.enabled ? '' : 'disabled'}>Run now</button>
-            <a class="btn" href="#/wf/${id}/edit">Edit</a>
+            <button id="run-btn" ${workflow.enabled ? '' : 'disabled'}>${t('wf.runNow')}</button>
+            <a class="btn" href="#/wf/${id}/edit">${t('wf.edit')}</a>
             <span class="muted">${triggerKind(workflow.definition)} · v${workflow.currentVersion}</span>
         </div>
         <div class="card">
-            <h2 class="muted">Subscriptions</h2>
+            <h2 class="muted">${t('wf.subsTitle')}</h2>
             <label style="display:flex; gap:0.5rem; align-items:center; cursor:pointer">
                 <input type="checkbox" id="subscribable-toggle" ${workflow.subscribable ? 'checked' : ''}>
-                <span><strong>Offer this workflow in the bot's /subscriptions menu</strong>
-                    <span class="muted">— approved recipients can opt in to receive its notifications.
-                    Pair with <code>to: subscribers</code> in a telegram step. Default off so nothing leaks.</span>
+                <span><strong>${t('wf.subsOffer')}</strong>
+                    <span class="muted">${t('wf.subsHintHtml')}</span>
                 </span>
             </label>
             ${workflow.subscribable
                 ? (subscribers.total === 0
-                    ? `<div class="empty">No subscribers yet — share the bot and ask people to message /subscriptions.</div>`
+                    ? `<div class="empty">${t('wf.subsEmpty')}</div>`
                     : `<ul class="muted" style="margin:0.5rem 0 0 1rem">
                         ${subscribers.items.map(s => `<li>${esc(s.displayName)} <span class="mono">${esc(s.chatIdMasked)}</span></li>`).join('')}
                        </ul>`)
                 : ''}
         </div>
-        <div class="card"><h2 class="muted">Definition <span class="muted">v${workflow.currentVersion}</span></h2><pre class="yaml">${esc(workflow.yamlSource)}</pre></div>
+        <div class="card"><h2 class="muted">${t('wf.definition')} <span class="muted">v${workflow.currentVersion}</span></h2><pre class="yaml">${esc(workflow.yamlSource)}</pre></div>
         <div class="card">
-            <h2 class="muted">Versions <span class="muted">${versions.total} total</span></h2>
+            <h2 class="muted">${t('wf.versions')} <span class="muted">${t('common.total', { n: versions.total })}</span></h2>
             ${versions.items.map(v => `
                 <details class="version">
                     <summary>
                         <span class="mono">v${v.versionNo}</span>
-                        ${v.versionNo === workflow.currentVersion ? '<span class="status enabled">current</span>' : ''}
+                        ${v.versionNo === workflow.currentVersion ? `<span class="status enabled">${t('wf.current')}</span>` : ''}
                         <span class="muted">${fmtTime(v.createdAt)}${v.comment ? ' · ' + esc(v.comment) : ''}</span>
                         ${v.versionNo !== workflow.currentVersion
-                            ? `<button data-rollback="${v.versionNo}">Rollback to this</button>` : ''}
+                            ? `<button data-rollback="${v.versionNo}">${t('wf.rollback')}</button>` : ''}
                     </summary>
                     <pre class="yaml">${esc(v.yamlSource)}</pre>
                 </details>`).join('')}
         </div>
-        <h2>Executions <span class="muted">page ${page + 1}</span></h2>
-        ${executions.length === 0 && page === 0 ? '<div class="empty">No executions yet</div>' : `
+        <h2>${t('wf.executions')} <span class="muted">${t('wf.page', { n: page + 1 })}</span></h2>
+        ${executions.length === 0 && page === 0 ? `<div class="empty">${t('wf.noExecutions')}</div>` : `
         <table>
-            <thead><tr><th>Id</th><th>Status</th><th>Trigger</th><th>Created</th><th>Took</th></tr></thead>
+            <thead><tr><th>${t('wf.colId')}</th><th>${t('wf.colStatus')}</th><th>${t('wf.colTrigger')}</th><th>${t('wf.colCreated')}</th><th>${t('wf.colTook')}</th></tr></thead>
             <tbody>${rows}</tbody>
         </table>`}
         <div class="pager">
-            <button id="prev" ${page === 0 ? 'disabled' : ''}>← newer</button>
-            <button id="next" ${executions.length < 20 ? 'disabled' : ''}>older →</button>
+            <button id="prev" ${page === 0 ? 'disabled' : ''}>${t('wf.newer')}</button>
+            <button id="next" ${executions.length < 20 ? 'disabled' : ''}>${t('wf.older')}</button>
         </div>`;
 
     document.getElementById('subscribable-toggle').onchange = async e => {
@@ -186,11 +190,11 @@ export async function executionDetail(id) {
     // a WAITING step is either a durable sleep or an approval pending a decision
     const waitingNote = s => s.status !== 'WAITING' ? '' :
         s.output?.sleeping_until
-            ? `<div class="muted">😴 sleeping until ${fmtTime(s.output.sleeping_until)}</div>`
-            : `<div class="muted">⏳ waiting for approval, expires ${fmtTime(s.output?.expires_at)}</div>
+            ? `<div class="muted">${t('exec.sleeping', { time: fmtTime(s.output.sleeping_until) })}</div>`
+            : `<div class="muted">${t('exec.waitingApproval', { time: fmtTime(s.output?.expires_at) })}</div>
                <div class="toolbar">
-                   <button data-decide="${esc(s.name)}" data-approved="true">✅ Approve</button>
-                   <button class="danger" data-decide="${esc(s.name)}" data-approved="false">❌ Deny</button>
+                   <button data-decide="${esc(s.name)}" data-approved="true">${t('exec.approve')}</button>
+                   <button class="danger" data-decide="${esc(s.name)}" data-approved="false">${t('exec.deny')}</button>
                </div>`;
     const steps = (execution.steps ?? []).map(s => `
         <div class="step ${esc(s.status)}">
@@ -199,22 +203,22 @@ export async function executionDetail(id) {
                 ${statusBadge(s.status)}
             </div>
             <div>
-                <span class="muted">attempt ${s.attempt} · ${duration(s.startedAt, s.finishedAt) || '—'}</span>
+                <span class="muted">${t('exec.attempt', { n: s.attempt })} · ${duration(s.startedAt, s.finishedAt) || '—'}</span>
                 ${waitingNote(s)}
                 ${s.error ? `<div class="error">${esc(s.error)}</div>` : ''}
-                ${s.output ? `<details><summary>output</summary><pre>${esc(JSON.stringify(s.output, null, 2).slice(0, 4000))}</pre></details>` : ''}
-                ${s.input ? `<details><summary>input</summary><pre>${esc(JSON.stringify(s.input, null, 2).slice(0, 4000))}</pre></details>` : ''}
+                ${s.output ? `<details><summary>${t('exec.output')}</summary><pre>${esc(JSON.stringify(s.output, null, 2).slice(0, 4000))}</pre></details>` : ''}
+                ${s.input ? `<details><summary>${t('exec.input')}</summary><pre>${esc(JSON.stringify(s.input, null, 2).slice(0, 4000))}</pre></details>` : ''}
             </div>
             <div class="muted">${fmtTime(s.startedAt)}</div>
         </div>`).join('');
 
     view().innerHTML = `
-        <h1><a href="#/wf/${execution.workflowId}" class="muted">workflow</a> / <span class="mono">${execution.id.slice(0, 8)}</span> ${statusBadge(execution.status)}</h1>
+        <h1><a href="#/wf/${execution.workflowId}" class="muted">${t('exec.workflow')}</a> / <span class="mono">${execution.id.slice(0, 8)}</span> ${statusBadge(execution.status)}</h1>
         <div class="card">
-            <span class="muted">trigger</span> <code>${esc(execution.triggerInfo?.type)}</code>
-            · <span class="muted">started</span> ${fmtTime(execution.startedAt)}
-            · <span class="muted">finished</span> ${fmtTime(execution.finishedAt)}
-            <details><summary class="muted">trigger payload</summary><pre>${esc(JSON.stringify(execution.triggerInfo, null, 2).slice(0, 4000))}</pre></details>
+            <span class="muted">${t('exec.trigger')}</span> <code>${esc(execution.triggerInfo?.type)}</code>
+            · <span class="muted">${t('exec.started')}</span> ${fmtTime(execution.startedAt)}
+            · <span class="muted">${t('exec.finished')}</span> ${fmtTime(execution.finishedAt)}
+            <details><summary class="muted">${t('exec.payload')}</summary><pre>${esc(JSON.stringify(execution.triggerInfo, null, 2).slice(0, 4000))}</pre></details>
         </div>
         <div class="steps">${steps}</div>`;
 
@@ -236,15 +240,15 @@ export async function dlqList() {
         <td class="error mono" style="max-width:340px">${esc((i.lastError ?? '').slice(0, 160))}</td>
         <td class="muted">${fmtTime(i.createdAt)}</td>
         <td>
-            <button data-requeue="${i.id}">Requeue</button>
-            <button class="danger" data-delete="${i.id}">Delete</button>
+            <button data-requeue="${i.id}">${t('dlq.requeue')}</button>
+            <button class="danger" data-delete="${i.id}">${t('common.delete')}</button>
         </td>
     </tr>`).join('');
 
-    view().innerHTML = `<h1>Dead letter queue <span class="muted">${data.total} total</span></h1>
-        ${data.items.length === 0 ? '<div class="empty">DLQ is empty 🎉</div>' : `
+    view().innerHTML = `<h1>${t('dlq.title')} <span class="muted">${t('common.total', { n: data.total })}</span></h1>
+        ${data.items.length === 0 ? `<div class="empty">${t('dlq.empty')}</div>` : `
         <table>
-            <thead><tr><th>Id</th><th>Execution</th><th>Step</th><th>Attempts</th><th>Last error</th><th>When</th><th></th></tr></thead>
+            <thead><tr><th>${t('dlq.colId')}</th><th>${t('dlq.colExecution')}</th><th>${t('dlq.colStep')}</th><th>${t('dlq.colAttempts')}</th><th>${t('dlq.colLastError')}</th><th>${t('dlq.colWhen')}</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
         </table>`}`;
 
@@ -279,16 +283,16 @@ steps:
 export async function editorView(id) {
     const existing = id ? await api(`/api/workflows/${id}`) : null;
     view().innerHTML = `
-        <h1>${existing ? `Edit <span class="mono">${esc(existing.name)}</span>` : 'New workflow'}</h1>
+        <h1>${existing ? `${t('editor.edit')} <span class="mono">${esc(existing.name)}</span>` : t('editor.new')}</h1>
         <div class="editor-wrap">
             <pre class="gutter" id="gutter" aria-hidden="true"></pre>
             <textarea id="yaml-editor" spellcheck="false" autocomplete="off"></textarea>
         </div>
         <div id="editor-error" class="editor-error" hidden></div>
         <div class="toolbar">
-            <button id="save-btn">${existing ? 'Save (new version)' : 'Create'}</button>
-            <button id="preview-btn">Preview ▶ what would happen now</button>
-            <a class="btn" href="${existing ? `#/wf/${id}` : '#/'}">Cancel</a>
+            <button id="save-btn">${existing ? t('editor.save') : t('editor.create')}</button>
+            <button id="preview-btn">${t('common.previewBtn')}</button>
+            <a class="btn" href="${existing ? `#/wf/${id}` : '#/'}">${t('common.cancel')}</a>
         </div>
         <div id="preview-result"></div>`;
 
@@ -305,8 +309,7 @@ export async function editorView(id) {
     if (imported && placeholders.length) {
         const note = document.createElement('div');
         note.className = 'flash';
-        note.textContent = `Fill in before saving: ${placeholders.join(', ')} ` +
-            '(environment variables — set them on the server)';
+        note.textContent = t('editor.fillIn', { list: placeholders.join(', ') });
         view().insertBefore(note, view().children[1]);
     }
 
@@ -346,36 +349,36 @@ export async function editorView(id) {
 
 export async function tokensView() {
     const tokens = await api('/api/tokens');
-    const rows = tokens.map(t => `<tr>
-        <td>${esc(t.name)}</td>
-        <td class="muted">${fmtTime(t.createdAt)}</td>
-        <td class="muted">${t.lastUsedAt ? fmtTime(t.lastUsedAt) : 'never'}</td>
-        <td>${t.revokedAt
-            ? `<span class="status disabled">revoked</span>`
-            : `<span class="status enabled">active</span>`}</td>
-        <td>${t.revokedAt ? '' : `<button class="danger" data-revoke="${t.id}">Revoke</button>`}</td>
+    const rows = tokens.map(tok => `<tr>
+        <td>${esc(tok.name)}</td>
+        <td class="muted">${fmtTime(tok.createdAt)}</td>
+        <td class="muted">${tok.lastUsedAt ? fmtTime(tok.lastUsedAt) : t('common.never')}</td>
+        <td>${tok.revokedAt
+            ? `<span class="status disabled">${t('tokens.revoked')}</span>`
+            : `<span class="status enabled">${t('tokens.active')}</span>`}</td>
+        <td>${tok.revokedAt ? '' : `<button class="danger" data-revoke="${tok.id}">${t('common.revoke')}</button>`}</td>
     </tr>`).join('');
 
-    view().innerHTML = `<h1>API tokens</h1>
+    view().innerHTML = `<h1>${t('tokens.title')}</h1>
         <div class="toolbar">
-            <input id="token-name" placeholder="token name (e.g. ci-bot)">
-            <button id="token-create">Create token</button>
+            <input id="token-name" placeholder="${t('tokens.namePlaceholder')}">
+            <button id="token-create">${t('tokens.create')}</button>
         </div>
-        ${tokens.length === 0 ? '<div class="empty">No tokens yet. The POTOK_API_KEY env var is the bootstrap root key.</div>' : `
+        ${tokens.length === 0 ? `<div class="empty">${t('tokens.empty')}</div>` : `
         <table>
-            <thead><tr><th>Name</th><th>Created</th><th>Last used</th><th>State</th><th></th></tr></thead>
+            <thead><tr><th>${t('tokens.colName')}</th><th>${t('tokens.colCreated')}</th><th>${t('tokens.colLastUsed')}</th><th>${t('tokens.colState')}</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
         </table>`}
         <dialog id="token-dialog">
-            <h2>Token created</h2>
-            <p class="muted">Copy it now — it is shown only once.</p>
+            <h2>${t('tokens.createdTitle')}</h2>
+            <p class="muted">${t('tokens.copyOnce')}</p>
             <pre class="yaml" id="token-value"></pre>
-            <button id="token-close">Done</button>
+            <button id="token-close">${t('tokens.done')}</button>
         </dialog>`;
 
     document.getElementById('token-create').onclick = async () => {
         const name = document.getElementById('token-name').value.trim();
-        if (!name) { flash('token name is required'); return; }
+        if (!name) { flash(t('tokens.nameRequired')); return; }
         try {
             const created = await api('/api/tokens', {
                 method: 'POST',
@@ -424,16 +427,16 @@ export async function recipientsView(filter = 'ALL') {
         api('/api/settings'),
     ]);
 
-    const statusChip = s => `<span class="status ${esc(s)}">${esc(s)}</span>`;
+    const statusChip = s => `<span class="status ${esc(s)}">${esc(statusLabel('rstatus', s))}</span>`;
     const rowActions = r => {
         const buttons = [];
         if (r.status !== 'APPROVED') {
-            buttons.push(`<button data-approve="${r.id}">${r.status === 'REVOKED' ? 'Re-approve' : 'Approve'}</button>`);
+            buttons.push(`<button data-approve="${r.id}">${r.status === 'REVOKED' ? t('recipients.reapprove') : t('recipients.approve')}</button>`);
         }
         if (r.status !== 'REVOKED') {
-            buttons.push(`<button class="danger" data-revoke="${r.id}">Revoke</button>`);
+            buttons.push(`<button class="danger" data-revoke="${r.id}">${t('common.revoke')}</button>`);
         }
-        buttons.push(`<button class="danger" data-delete="${r.id}">Delete</button>`);
+        buttons.push(`<button class="danger" data-delete="${r.id}">${t('common.delete')}</button>`);
         return buttons.join(' ');
     };
 
@@ -449,35 +452,33 @@ export async function recipientsView(filter = 'ALL') {
     const filterButton = (label, value) =>
         `<button data-filter="${value}" ${value === filter ? 'disabled' : ''}>${label}</button>`;
 
-    view().innerHTML = `<h1>Recipients</h1>
+    view().innerHTML = `<h1>${t('recipients.title')}</h1>
         <div class="card">
             <p class="muted" style="margin:0 0 0.5rem 0">
-                Telegram recipients receive bot notifications.
-                <strong>They have no access to Potok</strong> — the API and dashboard always stay behind
-                <code>X-API-Key</code>/<code>api_token</code>.
+                ${t('recipients.introHtml')}
             </p>
             <label style="display:flex; gap:0.5rem; align-items:center; cursor:pointer">
                 <input type="checkbox" id="auto-approve" ${settings.telegram_auto_approve ? 'checked' : ''}>
-                <span>Auto-approve new people who message the bot
-                    <span class="muted">(default off — anyone who finds the bot would otherwise be subscribed automatically)</span>
+                <span>${t('recipients.autoApprove')}
+                    <span class="muted">${t('recipients.autoApproveHint')}</span>
                 </span>
             </label>
         </div>
         <div class="toolbar">
-            ${filterButton(`All (${data.pending + data.approved + data.revoked})`, 'ALL')}
-            ${filterButton(`Pending (${data.pending})`, 'PENDING')}
-            ${filterButton(`Approved (${data.approved})`, 'APPROVED')}
-            ${filterButton(`Revoked (${data.revoked})`, 'REVOKED')}
+            ${filterButton(t('recipients.all', { n: data.pending + data.approved + data.revoked }), 'ALL')}
+            ${filterButton(t('recipients.pending', { n: data.pending }), 'PENDING')}
+            ${filterButton(t('recipients.approved', { n: data.approved }), 'APPROVED')}
+            ${filterButton(t('recipients.revoked', { n: data.revoked }), 'REVOKED')}
         </div>
         ${data.items.length === 0 ? `<div class="empty">
             ${filter === 'ALL'
-                ? 'No recipients yet — message the bot from a Telegram account to register.'
-                : `No ${filter.toLowerCase()} recipients.`}
+                ? t('recipients.emptyAll')
+                : t(`recipients.empty.${filter}`)}
         </div>` : `
         <table>
             <thead><tr>
-                <th>Display name</th><th>Chat id</th><th>Status</th>
-                <th>Last seen</th><th>Created</th><th></th>
+                <th>${t('recipients.colName')}</th><th>${t('recipients.colChat')}</th><th>${t('recipients.colStatus')}</th>
+                <th>${t('recipients.colLastSeen')}</th><th>${t('recipients.colCreated')}</th><th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
         </table>`}`;
@@ -516,44 +517,41 @@ export async function settingsView() {
 
     const envBanner = cfg.source === 'env'
         ? `<div class="card" style="border-color:var(--accent)">
-               Currently using <code>SMTP_*</code> env vars. Saving here overrides them
-               (stored in the database, password encrypted).
+               ${t('settings.envBannerHtml')}
            </div>`
         : '';
 
     const passwordField = cfg.password_set
         ? `<div id="pw-set" class="row" style="align-items:center; gap:0.5rem">
-               <span class="mono muted">●●●● configured</span>
-               <button type="button" id="pw-change">Change</button>
+               <span class="mono muted">${t('settings.configured')}</span>
+               <button type="button" id="pw-change">${t('settings.change')}</button>
            </div>
            <input id="smtp-password" type="password" hidden
-                  placeholder="app password — never shown again">`
+                  placeholder="${t('settings.passwordPlaceholder')}">`
         : `<input id="smtp-password" type="password"
-                  placeholder="app password — never shown again">`;
+                  placeholder="${t('settings.passwordPlaceholder')}">`;
 
-    view().innerHTML = `<h1>Settings</h1>
-        <h2 style="margin-bottom:0.5rem">Email (SMTP)</h2>
+    view().innerHTML = `<h1>${t('settings.title')}</h1>
+        <h2 style="margin-bottom:0.5rem">${t('settings.smtpTitle')}</h2>
         <p class="muted" style="margin:0 0 1rem 0">
-            Uses an email account with an app password to <strong>send</strong> notifications
-            (Gmail needs 2FA + an app password). The password is stored <strong>encrypted</strong>
-            and never displayed again. Leaving this empty falls back to the <code>SMTP_*</code> env vars.
+            ${t('settings.introHtml')}
         </p>
         ${envBanner}
         <div class="card">
             <form id="smtp-form" class="form-grid">
-                <label>Host <input id="smtp-host" value="${esc(cfg.host)}" placeholder="smtp.gmail.com"></label>
-                <label>Port <input id="smtp-port" type="number" value="${esc(cfg.port)}"></label>
-                <label>Username <input id="smtp-username" value="${esc(cfg.username)}" placeholder="you@gmail.com"></label>
-                <label>From <input id="smtp-from" value="${esc(cfg.from)}" placeholder="defaults to username"></label>
+                <label>${t('settings.host')} <input id="smtp-host" value="${esc(cfg.host)}" placeholder="smtp.gmail.com"></label>
+                <label>${t('settings.port')} <input id="smtp-port" type="number" value="${esc(cfg.port)}"></label>
+                <label>${t('settings.username')} <input id="smtp-username" value="${esc(cfg.username)}" placeholder="you@gmail.com"></label>
+                <label>${t('settings.from')} <input id="smtp-from" value="${esc(cfg.from)}" placeholder="${t('settings.fromPlaceholder')}"></label>
                 <label class="row" style="gap:0.5rem; align-items:center">
                     <input id="smtp-starttls" type="checkbox" ${cfg.starttls ? 'checked' : ''}> STARTTLS</label>
                 <label class="row" style="gap:0.5rem; align-items:center">
-                    <input id="smtp-auth" type="checkbox" ${cfg.auth ? 'checked' : ''}> Auth</label>
-                <label>Password ${passwordField}</label>
+                    <input id="smtp-auth" type="checkbox" ${cfg.auth ? 'checked' : ''}> ${t('settings.auth')}</label>
+                <label>${t('settings.password')} ${passwordField}</label>
                 <div class="row" style="gap:0.5rem; margin-top:0.5rem">
-                    <button type="submit">Save</button>
-                    <button type="button" id="smtp-test">Send test</button>
-                    <button type="button" class="danger" id="smtp-clear">Clear</button>
+                    <button type="submit">${t('settings.save')}</button>
+                    <button type="button" id="smtp-test">${t('settings.test')}</button>
+                    <button type="button" class="danger" id="smtp-clear">${t('settings.clear')}</button>
                 </div>
                 <div id="smtp-status" class="muted"></div>
             </form>
@@ -600,10 +598,10 @@ export async function settingsView() {
     };
 
     document.getElementById('smtp-test').onclick = async () => {
-        setStatus('Testing…', true);
+        setStatus(t('settings.testing'), true);
         try {
             const result = await api('/api/settings/smtp/test', { method: 'POST' });
-            setStatus(result.ok ? '✅ SMTP connection OK' : `⚠️ ${result.error}`, result.ok);
+            setStatus(result.ok ? t('settings.testOk') : `⚠️ ${result.error}`, result.ok);
         } catch (err) {
             setStatus(err.message, false);
         }

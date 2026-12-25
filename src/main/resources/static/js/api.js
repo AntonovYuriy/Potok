@@ -1,14 +1,30 @@
 // Fetch wrapper: attaches X-API-Key (sessionStorage), re-prompts on 401.
 
+import { applyStatic } from './i18n.js';
+
 let authRequired = false;
 
 export async function initAuth() {
     const meta = await fetch('/api/meta').then(r => r.json());
     authRequired = meta.authRequired;
     document.getElementById('auth-indicator').hidden = !authRequired;
+    showEdition(meta);
     if (authRequired && !sessionStorage.getItem('potok-api-key')) {
         await promptForKey();
     }
+}
+
+/** Classic and current editions link to each other; a lone instance shows nothing. */
+function showEdition(meta) {
+    const classic = meta.edition === 'classic';
+    document.getElementById('edition-badge').hidden = !classic;
+    const link = document.getElementById('edition-switch');
+    if (meta.edition && meta.alternateUrl) {
+        link.href = meta.alternateUrl;
+        link.dataset.i18n = classic ? 'edition.toCurrent' : 'edition.toClassic';
+        link.hidden = false;
+    }
+    applyStatic(document.querySelector('.topbar-right'));
 }
 
 function promptForKey() {

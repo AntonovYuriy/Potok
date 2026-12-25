@@ -11,16 +11,22 @@
 <header class="topbar">
     <a class="brand" href="#/">пот<span>о́</span>к</a>
     <nav>
-        <a href="#/" data-nav="workflows">Workflows</a>
-        <a href="#/dlq" data-nav="dlq">DLQ <span id="dlq-badge" class="badge-count" hidden></span></a>
-        <a href="#/recipients" data-nav="recipients">Recipients <span id="recipients-badge" class="badge-count" hidden></span></a>
-        <a href="#/tokens" data-nav="tokens">Tokens</a>
-        <a href="#/settings" data-nav="settings">Settings</a>
-        <a href="#/help" data-nav="help">Help</a>
+        <a href="#/" data-nav="workflows"><span data-i18n="nav.workflows">Workflows</span></a>
+        <a href="#/dlq" data-nav="dlq"><span data-i18n="nav.dlq">DLQ</span> <span id="dlq-badge" class="badge-count" hidden></span></a>
+        <a href="#/recipients" data-nav="recipients"><span data-i18n="nav.recipients">Recipients</span> <span id="recipients-badge" class="badge-count" hidden></span></a>
+        <a href="#/tokens" data-nav="tokens"><span data-i18n="nav.tokens">Tokens</span></a>
+        <a href="#/settings" data-nav="settings"><span data-i18n="nav.settings">Settings</span></a>
+        <a href="#/help" data-nav="help"><span data-i18n="nav.help">Help</span></a>
     </nav>
     <div class="topbar-right">
+        <span id="edition-badge" class="edition-badge" data-i18n="edition.classicBadge" hidden>classic</span>
+        <a id="edition-switch" class="edition-switch" hidden></a>
+        <div class="lang-switch" role="group" data-i18n-title="lang.title" title="Interface language">
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="uk">UA</button>
+        </div>
         <span id="auth-indicator" class="muted" hidden>🔑</span>
-        <span id="refresh-dot" class="refresh-dot" title="auto-refresh"></span>
+        <span id="refresh-dot" class="refresh-dot" data-i18n-title="topbar.autoRefresh" title="auto-refresh"></span>
     </div>
 </header>
 
@@ -28,10 +34,10 @@
 
 <dialog id="key-dialog">
     <form method="dialog" id="key-form">
-        <h2>API key</h2>
-        <p class="muted">This Potok instance requires an <code>X-API-Key</code>.</p>
-        <input id="key-input" type="password" placeholder="paste key" autocomplete="off" required>
-        <button type="submit">Unlock</button>
+        <h2 data-i18n="key.title">API key</h2>
+        <p class="muted" data-i18n-html="key.textHtml">This Potok instance requires an <code>X-API-Key</code>.</p>
+        <input id="key-input" type="password" data-i18n-placeholder="key.placeholder" placeholder="paste key" autocomplete="off" required>
+        <button type="submit" data-i18n="key.unlock">Unlock</button>
     </form>
 </dialog>
 

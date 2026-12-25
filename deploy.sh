@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Автодеплой Potok (Spring Boot + PostgreSQL под docker compose).
+# Деплой классической редакции Potok (ветка `classic`, заморожена 25.12.2026,
+# yuric/Potok#17). Хука нет: запускается руками, когда это нужно.
 #
 # Тонкая обёртка: логика в ~/apps/_infra/deploy/deploy-template.sh,
 # здесь только настройки проекта.
@@ -9,15 +10,15 @@
 # продолжает обслуживать запросы) -> up -d только после успешной сборки ->
 # health-check -> при провале откат на предыдущий коммит с пересборкой.
 #
-# Запуск вручную:  ~/apps/Potok/deploy.sh
-# Пересобрать без новых коммитов:  FORCE=true ~/apps/Potok/deploy.sh
+# Запуск вручную:  ~/apps/Potok-classic/deploy.sh
+# Пересобрать без новых коммитов:  FORCE=true ~/apps/Potok-classic/deploy.sh
 
 set -Eeuo pipefail
 
-export APP_NAME="Potok"
-export APP_DIR="/home/yuric/apps/Potok"
+export APP_NAME="Potok-classic"
+export APP_DIR="/home/yuric/apps/Potok-classic"
 export GIT_REMOTE="origin"
-export GIT_BRANCH="main"
+export GIT_BRANCH="classic"
 
 export DEPLOY_MODE="compose"
 export COMPOSE_FILE="${APP_DIR}/docker-compose.yml"
@@ -30,7 +31,7 @@ export COMPOSE_SERVICES=""
 
 # Spring Boot поднимается не мгновенно: старт JVM + flyway-миграции.
 # 200 от actuator/health = состояние UP (при DOWN Spring отдаёт 503).
-export HEALTH_URL="http://127.0.0.1:8080/actuator/health"
+export HEALTH_URL="http://127.0.0.1:8090/actuator/health"
 export HEALTH_TIMEOUT="240"
 export HEALTH_INTERVAL="5"
 

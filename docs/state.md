@@ -1,11 +1,14 @@
 # State
 
-Updated: 2026-10-13, commit — see `git log -1`.
+Updated: 2026-12-25, commit — see `git log -1`.
 
 ## In progress
 
-- Nothing. (The shared development standard landed in #2; `test-integration`
-  remains an honest stub, see below.)
+- Nothing. **This is the classic edition**, frozen on 2026-12-25
+  (yuric/Potok#17): Spring Boot 3.5, Postgres 16, the original design. It
+  runs on the server from `~/apps/Potok-classic` on port 8090 and sleeps on
+  demand; development continues on `main`. Fixes land here only if classic
+  breaks.
 
 ## Blocked
 

@@ -80,6 +80,11 @@ public class QueueWorker implements SmartLifecycle {
         }
     }
 
+    /** A job became due (see JobNotificationListener): idle workers poll now instead of sleeping on. */
+    public void wake() {
+        workers.forEach(LockSupport::unpark);
+    }
+
     @Override
     public void stop() {
         running = false;

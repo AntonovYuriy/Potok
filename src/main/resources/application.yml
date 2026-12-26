@@ -53,6 +53,8 @@ potok:
     retry-max-delay: ${POTOK_QUEUE_RETRY_MAX_DELAY:PT10M}
     default-max-attempts: ${POTOK_QUEUE_DEFAULT_MAX_ATTEMPTS:3}
     shutdown-grace: ${POTOK_SHUTDOWN_GRACE:PT20S}
+    # LISTEN/NOTIFY: a job enqueued now wakes the workers at once; polling stays as the safety net
+    listen: ${POTOK_QUEUE_LISTEN:true}
   cron:
     refresh-interval: ${POTOK_CRON_REFRESH_INTERVAL:PT5M}
     # A scheduled run missed while the instance was down fires once when it is
@@ -83,5 +85,5 @@ potok:
   retention:
     days: ${POTOK_RETENTION_DAYS:30}
   limits:
-    min-poll-interval: ${POTOK_MIN_POLL_INTERVAL:PT15M}
+    min-poll-interval: ${POTOK_MIN_POLL_INTERVAL:PT5M}
     max-wait: ${POTOK_MAX_WAIT:P365D}

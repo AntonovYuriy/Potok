@@ -36,7 +36,7 @@ public class YamlDefinitionParser {
     public YamlDefinitionParser(
             TemplateResolver conditionValidator,
             @org.springframework.beans.factory.annotation.Value(
-                    "${potok.limits.min-poll-interval:PT15M}") java.time.Duration minPollInterval,
+                    "${potok.limits.min-poll-interval:PT5M}") java.time.Duration minPollInterval,
             @org.springframework.beans.factory.annotation.Value(
                     "${potok.limits.max-wait:P365D}") java.time.Duration maxWait) {
         this.conditionValidator = conditionValidator;

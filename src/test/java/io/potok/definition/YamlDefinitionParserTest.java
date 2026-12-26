@@ -481,7 +481,7 @@ class YamlDefinitionParserTest {
 
     @Test
     void rejectsPollIntervalBelowMinimum() {
-        // production default minimum is 30s (self-DoS guard, POTOK_MIN_POLL_INTERVAL)
+        // production default minimum is 5m (self-DoS guard, POTOK_MIN_POLL_INTERVAL)
         assertThatThrownBy(() -> parser.parse("""
                 name: too-fast
                 trigger:

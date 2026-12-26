@@ -39,7 +39,15 @@ public class JobQueueRepository {
                 .param("stepName", stepName)
                 .param("runAt", OffsetDateTime.ofInstant(runAt, java.time.ZoneOffset.UTC))
                 .update();
+        if (!runAt.isAfter(Instant.now().plusSeconds(1))) {
+            // Wake idle workers (JobNotificationListener). Inside a transaction the
+            // notification is delivered on commit, i.e. once the job is visible.
+            jdbc.sql("select pg_notify('" + JOBS_CHANNEL + "', '')").query().singleRow();
+        }
     }
+
+    /** LISTEN/NOTIFY channel that announces a job due now. */
+    public static final String JOBS_CHANNEL = "potok_jobs";
 
     /** Claims the next due job: locks the row and leases it for {@code lockTimeout}. */
     @Transactional

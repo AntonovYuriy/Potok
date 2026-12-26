@@ -107,7 +107,7 @@ trigger:                           # exactly one of cron | webhook | poll | rss
   #   path: "gh-events"            # → POST /hooks/gh-events
   #   hmac_secret_env: "GH_SECRET" # optional: require X-Hub-Signature-256 (see Security)
   # poll:                           # first poll runs immediately, then every interval
-  #   interval: 15m                 # minimum 15m (POTOK_MIN_POLL_INTERVAL)
+  #   interval: 15m                 # minimum 5m (POTOK_MIN_POLL_INTERVAL)
   #   http: { method: GET, url: "https://shop.example/api/item/42" }
   #   extract: { jsonpath: "$.price" }    # or { css: "span.price" } for HTML
   #   fire_when: "{{ poll.value < 100 }}" # expression (edge-triggered) or "changed"
@@ -440,7 +440,8 @@ they cannot drift.
 | `POTOK_SHUTDOWN_GRACE` | `PT20S` | in-flight budget on SIGTERM, then lease release |
 | `POTOK_CRON_REFRESH_INTERVAL` | `PT5M` | periodic trigger-schedule re-read (safety net — create/update/enable/disable apply immediately via in-process events; the timer only catches external DB edits) |
 | `POTOK_RETENTION_DAYS` | `30` | nightly purge of finished executions and old `rss_seen` dedupe rows |
-| `POTOK_MIN_POLL_INTERVAL` | `PT15M` | reject poll/rss intervals below this at create (self-DoS guard; existing stored workflows are untouched) |
+| `POTOK_MIN_POLL_INTERVAL` | `PT5M` | reject poll/rss intervals below this at create (self-DoS guard; existing stored workflows are untouched) |
+| `POTOK_QUEUE_LISTEN` | `true` | wake the workers by Postgres LISTEN/NOTIFY the moment a job is enqueued; polling stays as the safety net |
 | `POTOK_MAX_WAIT` | `P365D` | reject `wait:` durations above this at create (typo guard) |
 | `POTOK_DLQ_TELEGRAM` | `false` | DLQ Telegram alerts |
 | `POTOK_DLQ_NOTIFY_INTERVAL` | `PT1M` | rate limit for DLQ Telegram alerts |

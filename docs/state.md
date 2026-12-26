@@ -61,6 +61,10 @@ Updated: 2026-12-25, commit — see `git log -1`.
 - **Potok's absence is noticed from outside.** It cannot report being down;
   `POTOK_HEARTBEAT_URL` pings an Uptime Kuma push monitor while the scheduler
   and the database are alive, and Kuma alarms when the pings stop.
+- **Workers wake on NOTIFY.** Enqueueing a job due now sends
+  `pg_notify('potok_jobs')`; one pooled connection LISTENs and unparks the
+  workers, so a webhook or a Run starts at once. Polling stays as the safety
+  net (`POTOK_QUEUE_LISTEN=false` turns the listener off).
 
 ## Traps
 

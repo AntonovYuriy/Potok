@@ -53,6 +53,15 @@ Updated: 2026-12-25, commit — see `git log -1`.
 - **Java 25 comes from the toolchain.** `settings.gradle.kts` applies the
   foojay resolver, so a runner without JDK 25 downloads it on first build.
 
+- **Missed cron runs catch up, once.** Every cron refresh (and every start)
+  fires the latest run that was due while the instance was down, if it is
+  younger than `POTOK_CRON_CATCH_UP` (12 h) and newer than the workflow's
+  last change. The `cron_fire` claim makes it happen once; claims are purged
+  after a day, which is why the window is capped at 23 h.
+- **Potok's absence is noticed from outside.** It cannot report being down;
+  `POTOK_HEARTBEAT_URL` pings an Uptime Kuma push monitor while the scheduler
+  and the database are alive, and Kuma alarms when the pings stop.
+
 ## Traps
 
 - **(Done 2026-12-25) Merging the Spring Boot 4 work into `main` before classic is set up

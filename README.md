@@ -449,6 +449,8 @@ they cannot drift.
 | `POTOK_PUBLIC_URL` | `http://localhost:8080` | base URL for approval links in Telegram |
 | `POTOK_EDITION` | *(empty)* | `classic` or `current` when two editions run side by side; empty = a single instance |
 | `POTOK_ALTERNATE_URL` | *(empty)* | address of the other edition; with `POTOK_EDITION` set, the header links to it |
+| `POTOK_CRON_CATCH_UP` | `PT12H` | a scheduled run missed while the instance was down fires once when it is back, if the miss is younger than this; `PT0S` = never (capped at `PT23H`) |
+| `POTOK_HEARTBEAT_URL` | *(empty)* | dead man's switch: GET this URL (e.g. an Uptime Kuma push monitor) every `POTOK_HEARTBEAT_INTERVAL` (`PT5M`) while the scheduler and the database are alive |
 | `POTOK_TELEGRAM_POLL_UPDATES` | `true` | native button taps + recipient ingest via getUpdates; `false` = URL buttons, no auto recipient registration |
 | `POTOK_LOG_JSON` | `false` | structured JSON logs |
 | `POTOK_TELEGRAM_API_BASE` | `https://api.telegram.org` | Bot API base (tests/self-hosted) |

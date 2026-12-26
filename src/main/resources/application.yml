@@ -55,6 +55,15 @@ potok:
     shutdown-grace: ${POTOK_SHUTDOWN_GRACE:PT20S}
   cron:
     refresh-interval: ${POTOK_CRON_REFRESH_INTERVAL:PT5M}
+    # A scheduled run missed while the instance was down fires once when it is
+    # back, if the miss is younger than this. PT0S = never catch up. Capped at
+    # PT23H: older claims are purged and could no longer prevent a double run.
+    catch-up: ${POTOK_CRON_CATCH_UP:PT12H}
+  heartbeat:
+    # Optional dead man's switch: GET this URL (e.g. an Uptime Kuma push
+    # monitor) every interval while the scheduler and the database are alive.
+    url: ${POTOK_HEARTBEAT_URL:}
+    interval: ${POTOK_HEARTBEAT_INTERVAL:PT5M}
   telegram:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
     poll-updates: ${POTOK_TELEGRAM_POLL_UPDATES:true}

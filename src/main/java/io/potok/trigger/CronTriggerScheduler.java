@@ -8,10 +8,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronExpression;
 import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -32,6 +37,8 @@ public class CronTriggerScheduler {
     private final WorkflowRepository workflows;
     private final CronFireService fireService;
     private final TaskScheduler taskScheduler;
+    private final Duration catchUpWindow;
+    private final Clock clock;
 
     private record Registration(String cron, ScheduledFuture<?> future) {
     }
@@ -40,10 +47,13 @@ public class CronTriggerScheduler {
 
     public CronTriggerScheduler(WorkflowRepository workflows,
                                 CronFireService fireService,
-                                TaskScheduler taskScheduler) {
+                                TaskScheduler taskScheduler,
+                                @Value("${potok.cron.catch-up:PT12H}") Duration catchUpWindow) {
         this.workflows = workflows;
         this.fireService = fireService;
         this.taskScheduler = taskScheduler;
+        this.catchUpWindow = catchUpWindow;
+        this.clock = Clock.systemDefaultZone();
     }
 
     /** AFTER_COMMIT — see PollerScheduler: schedules must only see committed workflows. */
@@ -81,6 +91,28 @@ public class CronTriggerScheduler {
                     new CronTrigger(YamlDefinitionParser.normalizeCron(cron)));
             registrations.put(workflow.id(), new Registration(cron, future));
             log.info("cron_scheduled workflowId={} workflow={} cron='{}'", workflow.id(), workflow.name(), cron);
+        }
+
+        for (Workflow workflow : current.values()) {
+            catchUp(workflow);
+        }
+    }
+
+    /**
+     * Every refresh (and therefore every start) looks for a run missed while
+     * the instance was down — on 2026-12-02..25 the server kept Potok asleep
+     * and the morning reminder silently never fired.
+     */
+    private void catchUp(Workflow workflow) {
+        try {
+            CronExpression cron = CronExpression.parse(
+                    YamlDefinitionParser.normalizeCron(workflow.definition().trigger().cron()));
+            CronCatchUp.missedRun(cron, clock.instant(),
+                            workflow.updatedAt() == null ? null : workflow.updatedAt().toInstant(),
+                            catchUpWindow, ZoneId.systemDefault())
+                    .ifPresent(missed -> fireService.fireMissed(workflow, missed));
+        } catch (RuntimeException e) {
+            log.warn("cron_catch_up_failed workflowId={}: {}", workflow.id(), e.getMessage());
         }
     }
 

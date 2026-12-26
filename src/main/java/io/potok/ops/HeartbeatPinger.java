@@ -27,7 +27,12 @@ public class HeartbeatPinger {
 
     private final String url;
     private final JdbcClient jdbc;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    // HTTP/1.1: over plain http the HTTP/2 default sends "Upgrade: h2c", and
+    // Uptime Kuma drops such a request (2026-12-26: every beat failed)
+    private final HttpClient http = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     public HeartbeatPinger(@Value("${potok.heartbeat.url:}") String url, JdbcClient jdbc) {
         this.url = url == null ? "" : url.trim();

@@ -55,6 +55,9 @@ public class WarsawWasteActionHandler implements ActionHandler {
             "WG", "Wielkogabarytowe");
 
     private final HttpClient client = HttpClient.newBuilder()
+            // HTTP/1.1: the HTTP/2 default sends "Upgrade: h2c" on plain http,
+            // and some servers (Uptime Kuma among them) drop such a request
+            .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();

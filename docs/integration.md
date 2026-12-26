@@ -7,7 +7,7 @@ Two surfaces:
 - **B. REST API** — your program manages workflows, runs them, reads executions.
 
 Throughout this page `{base}` is your instance URL — for example `http://localhost:8080`
-when running `docker compose up`, or your Render / Koyeb URL in production. The
+when running `docker compose up`, or your public URL in production. The
 public discovery endpoint `GET {base}/api/meta` returns `{ "app": "potok", "authRequired": true|false }`
 so an integration can detect whether `X-API-Key` is needed without trial requests.
 
@@ -430,7 +430,7 @@ message (Telegram text, or email recipients + subject + body) and reports what
 ### Finding `{base}`
 
 - `docker compose up` → `http://localhost:8080`.
-- Production (Render / Koyeb / your reverse proxy) → whatever public URL serves
+- Production (your server or reverse proxy) → whatever public URL serves
   the same `/api/meta` route. `GET {base}/api/meta` always returns 200 with
   `{ "app": "potok", "authRequired": … }` regardless of auth.
 

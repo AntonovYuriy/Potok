@@ -14,5 +14,5 @@ labels: bug
 
 **Environment**
 - Potok version / image tag:
-- Deployment (compose / Koyeb / other):
+- Deployment (compose / other):
 - Workflow YAML (redact secrets):

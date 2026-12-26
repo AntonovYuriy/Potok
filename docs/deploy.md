@@ -17,22 +17,17 @@ What this repository has to hold up its end:
 Nothing else here triggers a deploy. Pushing to any branch other than `main`
 is safe.
 
-## The cloud instance
+## Two editions
 
-A second, independent instance runs on [Koyeb](https://www.koyeb.com) from the
-GHCR image with a [Neon](https://neon.tech) Postgres behind it, kept awake by an
-external `/actuator/health` ping. It is not a fallback for the home server and
-is not deployed by the webhook — it is its own thing, wired up by hand.
+Since 2026-12-25 two editions run on the server (#17). The current one is
+this branch, `main`, deployed as described above. The classic one is the
+frozen `classic` branch — Spring Boot 3.5, Postgres 16, the original
+dashboard — in its own directory and on its own port, asleep until someone
+opens it. `POTOK_EDITION` and `POTOK_ALTERNATE_URL` tell each dashboard which
+edition it is and where the other one lives.
 
-**It is frozen, and it stays frozen.** Publishing the image to GHCR was
-switched off on 2026-08-02 and is not coming back, so Koyeb keeps serving the
-image built from commit `b93e1c2` (2026-08-02) and drifts further from this
-code with every merge. Treat it as a showcase of that commit, not as a running
-copy of Potok: the current version runs on the home server only.
-
-Its setup guide used to live in this file. It is still in git
-(`git log --follow -- docs/deploy.md`), and the inventory of the external
-accounts it depends on is in `server-infra`.
+The cloud showcase (Koyeb with a Neon database, kept awake by cron-job.org,
+running an image published to GHCR) was retired the same day (#24).
 
 ## Configuration
 

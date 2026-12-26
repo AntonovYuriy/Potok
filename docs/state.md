@@ -4,12 +4,10 @@ Updated: 2026-12-25, commit — see `git log -1`.
 
 ## In progress
 
-- **Two versions side by side.** The current release is frozen as *classic*
-  (branch `classic`, Spring Boot 3.5, Postgres 16, its own data) and keeps
-  running on the server on demand; `main` moves on to Spring Boot 4.2,
-  Java 25 and Postgres 18. Both dashboards link to each other. The cron
-  workflows move to the new version once its data is restored from the
-  classic database.
+- Nothing. Two editions run on the server since 2026-12-25 (#17): the
+  current one (`main`, Spring Boot 4.2, Java 25, Postgres 18, new design,
+  always on, port 8080) and the frozen classic one (`classic`, port 8090,
+  on demand). The current one took over the data and the cron workflows.
 
 ## Blocked
 
@@ -57,7 +55,7 @@ Updated: 2026-12-25, commit — see `git log -1`.
 
 ## Traps
 
-- **Merging the Spring Boot 4 work into `main` before classic is set up
+- **(Done 2026-12-25) Merging the Spring Boot 4 work into `main` before classic is set up
   loses the data in the dashboard.** The merge deploys a stack with an empty
   Postgres 18 volume. Classic has to be running from its own branch and the
   dump restored first.
@@ -69,11 +67,9 @@ Updated: 2026-12-25, commit — see `git log -1`.
   hours, not minutes — but it is a delay, not a filter. Schedule and
   exceptions live there; the per-mirror state is visible in Gitea's
   push-mirror settings.
-- **`.github/workflows/ci.yml` is not a working CI.** It looks live and is
-  not: GitHub Actions is disabled on the mirror since 2026-08-02, so the
-  workflow has not run since and will not run again. It is kept as the record
-  of how the image the frozen Koyeb showcase still serves (`b93e1c2`) was
-  built. The gate for this repository is `.gitea/workflows/gate.yml`.
+- **There is no cloud copy.** The Koyeb/Neon showcase, its cron-job.org
+  pinger, the GHCR image and the GitHub Actions workflow were retired on
+  2026-12-25 (#24). The two editions on the home server are all there is.
 - **Tests need a running Docker.** Testcontainers starts a real Postgres.
 - **Editing `templates/` without `./gradlew renderExamples`** leaves
   `examples/` stale and turns the drift tests red.

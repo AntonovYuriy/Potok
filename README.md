@@ -501,13 +501,13 @@ definition and version at start. History is append-only; rollback appends.
 
 ## Deploying
 
-Free-tier guide (Koyeb + Neon, from the GHCR image): [docs/deploy.md](docs/deploy.md).
-The Koyeb instance is a frozen showcase, not a running copy of this code: image
-publishing to GHCR was switched off on 2026-08-02, so it still serves the image
-built from commit `b93e1c2` (2026-08-02) and lags behind everything merged
-since. The current version runs on the home server only. Multi-instance: job execution is safe at any
+Potok runs on a home server as a compose stack, deployed on merge to `main`
+([docs/deploy.md](docs/deploy.md)). Two editions run side by side: the current
+one from `main`, and the frozen classic one from the `classic` branch
+(Spring Boot 3.5, the original design); their dashboards link to each other.
+Multi-instance: job execution is safe at any
 replica count (SKIP LOCKED); trigger schedulers dedupe via advisory locks and
-cron claims — but the free tier is one instance anyway, and one instance is
+cron claims — but one instance is
 the well-trodden path.
 
 ## Development

@@ -1,6 +1,9 @@
 services:
   app:
     build: .
+    # По умолчанию compose ждёт 10 с и шлёт SIGKILL, а приложение дожидается
+    # идущих задач до POTOK_SHUTDOWN_GRACE (20 с) — даём запас.
+    stop_grace_period: 30s
     ports:
       - "8080:8080"
     # Compose читает .env только для подстановки ${...} в этот файл, поэтому

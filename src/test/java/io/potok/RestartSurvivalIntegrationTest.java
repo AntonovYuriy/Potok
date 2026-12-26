@@ -10,7 +10,6 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 import java.util.Map;
@@ -34,7 +33,7 @@ class RestartSurvivalIntegrationTest {
 
     static final WireMockServer STUB = new WireMockServer(WireMockConfiguration.options().dynamicPort());
     static String jdbcUrl;
-    static final RestTemplate REST = new RestTemplate();
+    static final TestHttp REST = new TestHttp();
 
     @BeforeAll
     static void infra() throws Exception {

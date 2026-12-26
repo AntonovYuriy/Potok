@@ -3,6 +3,7 @@ package io.potok;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -17,6 +18,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -26,6 +28,9 @@ import static org.awaitility.Awaitility.await;
  * without any browser, the user gets a toast, and the message is edited so
  * the buttons disappear.
  */
+// Both Telegram classes poll getUpdates on the shared WireMock; a cached context
+// would keep polling and take the next class's updates. Close it after the class.
+@DirtiesContext
 class TelegramButtonsIntegrationTest extends IntegrationTestBase {
 
     @DynamicPropertySource

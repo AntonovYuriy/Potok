@@ -72,9 +72,10 @@ Updated: 2026-12-25, commit — see `git log -1`.
   loses the data in the dashboard.** The merge deploys a stack with an empty
   Postgres 18 volume. Classic has to be running from its own branch and the
   dump restored first.
-- **`TestRestTemplate` and `RestTemplate` are deprecated for removal** in
-  Spring Framework 7.1 / Boot 4.2. The integration tests still use them;
-  moving to `RestTestClient` is its own task.
+- **(Done 2026-12-26) `TestRestTemplate` and `RestTemplate` are deprecated for
+  removal** in Spring Framework 7.1 / Boot 4.2. The integration tests now call
+  the app through `TestHttp`, a thin wrapper over `RestClient` that keeps the
+  old call shapes and never throws on 4xx/5xx.
 - **Everything merged to `main` becomes public.** The mirror to the public
   GitHub repository runs on a nightly timer in server-infra, so the delay is
   hours, not minutes — but it is a delay, not a filter. Schedule and

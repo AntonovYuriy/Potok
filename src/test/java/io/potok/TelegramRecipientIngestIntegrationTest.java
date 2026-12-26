@@ -2,6 +2,7 @@ package io.potok;
 
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -14,6 +15,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -29,6 +31,9 @@ import static org.awaitility.Awaitility.await;
  * handleMessage(JsonNode)}) was only exercised indirectly via
  * {@code RecipientService.handleBotMessage}. This test pins the JSON path.
  */
+// Both Telegram classes poll getUpdates on the shared WireMock; a cached context
+// would keep polling and take the next class's updates. Close it after the class.
+@DirtiesContext
 class TelegramRecipientIngestIntegrationTest extends IntegrationTestBase {
 
     @DynamicPropertySource

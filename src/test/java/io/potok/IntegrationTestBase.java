@@ -3,10 +3,8 @@ package io.potok;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import org.junit.jupiter.api.BeforeEach;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -23,7 +21,6 @@ import java.util.Map;
  * retry scenarios complete in milliseconds, not minutes.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
 public abstract class IntegrationTestBase {
 
     protected static final PostgreSQLContainer POSTGRES =
@@ -66,11 +63,14 @@ public abstract class IntegrationTestBase {
         registry.add("potok.cron.refresh-interval", () -> "PT1H");
     }
 
-    @Autowired
-    protected TestRestTemplate rest;
+    @LocalServerPort
+    private int port;
+
+    protected TestHttp rest;
 
     @BeforeEach
     void resetWireMock() {
+        rest = new TestHttp("http://localhost:" + port);
         WIRE_MOCK.resetAll();
     }
 

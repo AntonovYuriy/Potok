@@ -5,6 +5,7 @@ import { initAuth } from './api.js';
 import { initI18n, LANG_EVENT } from './i18n.js';
 import { workflowList, workflowDetail, executionDetail, dlqList, refreshDlqBadge, editorView, tokensView, recipientsView, refreshRecipientsBadge, settingsView } from './views.js';
 import { helpView } from './help.js';
+import { initTheme, watchTables } from './shell.js';
 
 const REFRESH_MS = 15000;
 let refreshTimer = null;
@@ -64,6 +65,8 @@ window.addEventListener(LANG_EVENT, () => {
 });
 
 await initI18n();
+initTheme();
+watchTables(document.getElementById('view'));
 await initAuth();
 route();
 refreshDlqBadge();

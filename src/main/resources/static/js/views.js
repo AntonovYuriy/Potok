@@ -43,11 +43,16 @@ function triggerKind(definition) {
 
 export async function workflowList() {
     const workflows = await api('/api/workflows');
-    const lastRuns = await Promise.all(workflows.map(w =>
-        api(`/api/executions?workflowId=${w.id}&size=1`).then(list => list[0] ?? null)));
+    const recentRuns = await Promise.all(workflows.map(w =>
+        api(`/api/executions?workflowId=${w.id}&size=8`)));
+
+    // the last runs, oldest first, as a row of station dots — a glance tells
+    // whether a workflow has been failing lately or not running at all
+    const runDots = runs => runs.length < 2 ? '' : `<span class="runs">${[...runs].reverse().map(r =>
+        `<a href="#/exec/${r.id}" class="run-dot ${esc(r.status)}" title="${esc(statusLabel('status', r.status))} · ${fmtTime(r.createdAt)}"></a>`).join('')}</span>`;
 
     const rows = workflows.map((w, i) => {
-        const last = lastRuns[i];
+        const last = recentRuns[i][0] ?? null;
         const subBadge = w.subscribable
             ? ` <span class="status enabled" title="${t('wf.subscribableTitle')}">${t('wf.subscribable')}</span>`
             : '';
@@ -55,7 +60,7 @@ export async function workflowList() {
             <td><a href="#/wf/${w.id}">${esc(w.name)}</a>${subBadge}</td>
             <td>${triggerKind(w.definition)}</td>
             <td>${enabledBadge(w.enabled)}</td>
-            <td>${last ? `<a href="#/exec/${last.id}">${statusBadge(last.status)}</a> <span class="muted">${fmtTime(last.createdAt)}</span>` : `<span class="muted">${t('common.never')}</span>`}</td>
+            <td>${last ? `<a href="#/exec/${last.id}">${statusBadge(last.status)}</a> <span class="muted">${fmtTime(last.createdAt)}</span>${runDots(recentRuns[i])}` : `<span class="muted">${t('common.never')}</span>`}</td>
             <td>
                 <button data-run="${w.id}" ${w.enabled ? '' : 'disabled'}>${t('wf.run')}</button>
                 ${w.enabled

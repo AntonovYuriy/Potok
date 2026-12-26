@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Potok</title>
+    <script>try { const th = localStorage.getItem('potok-theme'); if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th); } catch (e) {}</script>
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/app.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>🌊</text></svg>">
@@ -27,6 +28,7 @@
                 <button type="button" data-lang="en">EN</button>
                 <button type="button" data-lang="uk">UA</button>
             </div>
+            <button type="button" id="theme-toggle" class="theme-toggle" data-i18n-title="theme.title" title="Colour theme">auto</button>
             <span id="auth-indicator" class="muted" hidden>🔑</span>
             <span id="refresh-dot" class="refresh-dot" data-i18n-title="topbar.autoRefresh" title="auto-refresh"></span>
         </div>
